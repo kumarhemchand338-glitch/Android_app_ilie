@@ -1,0 +1,300 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public professional identity on i Lie (no PII such as email/phone).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "fullName": { "type": "string" },
+        "avatarData": { "type": "string" },
+        "coverData": { "type": "string" },
+        "profession": { "type": "string" },
+        "skills": { "type": "array" },
+        "experienceYears": { "type": "integer" },
+        "bio": { "type": "string" },
+        "country": { "type": "string" },
+        "state": { "type": "string" },
+        "city": { "type": "string" },
+        "preferredLanguage": { "type": "string" },
+        "accountPrivate": { "type": "boolean" },
+        "profileCompleted": { "type": "boolean" },
+        "followersCount": { "type": "integer" },
+        "followingCount": { "type": "integer" },
+        "postsCount": { "type": "integer" },
+        "rating": { "type": "number" },
+        "reviewsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "ServerTimestamp" }
+      },
+      "required": ["uid", "fullName", "profession", "accountPrivate", "createdAt", "updatedAt"]
+    },
+    "UserPrivateInfo": {
+      "title": "UserPrivateInfo",
+      "description": "Owner-only PII and privacy/notification settings.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "blockedUserIds": { "type": "array" },
+        "notifyLikes": { "type": "boolean" },
+        "notifyComments": { "type": "boolean" },
+        "notifyMessages": { "type": "boolean" },
+        "notifyJobs": { "type": "boolean" },
+        "notifyFollows": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "createdAt", "updatedAt"]
+    },
+    "Post": {
+      "title": "Post",
+      "description": "Skill showcase or work update shared on i Lie.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorProfession": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "authorLocation": { "type": "string" },
+        "caption": { "type": "string" },
+        "mediaUrls": { "type": "array" },
+        "hashtags": { "type": "array" },
+        "skills": { "type": "array" },
+        "taggedUserNames": { "type": "array" },
+        "location": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["PUBLIC", "FOLLOWERS", "PRIVATE"] },
+        "likesCount": { "type": "integer" },
+        "commentsCount": { "type": "integer" },
+        "sharesCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["authorId", "authorName", "caption", "visibility", "createdAt", "updatedAt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "Comment or reply on a post.",
+      "type": "object",
+      "properties": {
+        "postId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "authorProfession": { "type": "string" },
+        "authorAvatar": { "type": "string" },
+        "parentCommentId": { "type": "string" },
+        "text": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["postId", "authorId", "authorName", "text", "createdAt"]
+    },
+    "PortfolioProject": {
+      "title": "PortfolioProject",
+      "description": "Work sample / portfolio item for a professional.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "mediaData": { "type": "string" },
+        "mediaKind": { "type": "string", "enum": ["PHOTO", "VIDEO"] },
+        "skillsUsed": { "type": "array" },
+        "projectDate": { "type": "string" },
+        "clientName": { "type": "string" },
+        "ownerVisible": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "mediaKind", "ownerVisible", "createdAt", "updatedAt"]
+    },
+    "JobListing": {
+      "title": "JobListing",
+      "description": "Job or freelance project opportunity.",
+      "type": "object",
+      "properties": {
+        "createdBy": { "type": "string" },
+        "companyId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "companyLogo": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "requiredSkills": { "type": "array" },
+        "experienceRequired": { "type": "string" },
+        "salaryRange": { "type": "string" },
+        "salaryMin": { "type": "integer" },
+        "jobType": { "type": "string" },
+        "remoteWork": { "type": "boolean" },
+        "location": { "type": "string" },
+        "deadline": { "type": "string" },
+        "status": { "type": "string", "enum": ["OPEN", "CLOSED"] },
+        "applicantsCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["createdBy", "companyName", "title", "jobType", "location", "status", "createdAt", "updatedAt"]
+    },
+    "JobApplication": {
+      "title": "JobApplication",
+      "description": "Application submitted to a job listing.",
+      "type": "object",
+      "properties": {
+        "jobId": { "type": "string" },
+        "jobTitle": { "type": "string" },
+        "companyName": { "type": "string" },
+        "jobOwnerId": { "type": "string" },
+        "applicantId": { "type": "string" },
+        "applicantName": { "type": "string" },
+        "applicantProfession": { "type": "string" },
+        "coverNote": { "type": "string" },
+        "status": { "type": "string", "enum": ["SUBMITTED", "REVIEWED", "SHORTLISTED", "ACCEPTED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["jobId", "jobOwnerId", "applicantId", "applicantName", "status", "createdAt", "updatedAt"]
+    },
+    "BusinessPage": {
+      "title": "BusinessPage",
+      "description": "Company or local business showcase page.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "name": { "type": "string" },
+        "industry": { "type": "string" },
+        "description": { "type": "string" },
+        "location": { "type": "string" },
+        "website": { "type": "string" },
+        "contactInfo": { "type": "string" },
+        "logoData": { "type": "string" },
+        "coverData": { "type": "string" },
+        "services": { "type": "array" },
+        "products": { "type": "array" },
+        "followersCount": { "type": "integer" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "industry", "location", "published", "createdAt", "updatedAt"]
+    },
+    "GroupCommunity": {
+      "title": "GroupCommunity",
+      "description": "Professional community group.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "groupPrivate": { "type": "boolean" },
+        "adminIds": { "type": "array" },
+        "memberIds": { "type": "array" },
+        "membersCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "category", "groupPrivate", "adminIds", "memberIds", "createdAt", "updatedAt"]
+    },
+    "Conversation": {
+      "title": "Conversation",
+      "description": "1-to-1 chat thread metadata.",
+      "type": "object",
+      "properties": {
+        "participantIds": { "type": "array" },
+        "participantNames": { "type": "object" },
+        "participantAvatars": { "type": "object" },
+        "participantProfessions": { "type": "object" },
+        "lastMessage": { "type": "string" },
+        "lastSenderId": { "type": "string" },
+        "activeRequest": { "type": "boolean" },
+        "acceptedBy": { "type": "array" },
+        "typingUserIds": { "type": "array" },
+        "lastMessageAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["participantIds", "lastMessage", "createdAt", "lastMessageAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "type": "string" },
+        "participantIds": { "type": "array" },
+        "senderId": { "type": "string" },
+        "text": { "type": "string" },
+        "mediaData": { "type": "string" },
+        "mediaKind": { "type": "string" },
+        "readBy": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["conversationId", "participantIds", "senderId", "text", "createdAt"]
+    },
+    "AppNotification": {
+      "title": "AppNotification",
+      "description": "User notification entry.",
+      "type": "object",
+      "properties": {
+        "recipientId": { "type": "string" },
+        "actorId": { "type": "string" },
+        "actorName": { "type": "string" },
+        "actorAvatar": { "type": "string" },
+        "type": { "type": "string" },
+        "targetId": { "type": "string" },
+        "message": { "type": "string" },
+        "unread": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientId", "actorId", "actorName", "type", "message", "unread", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Public professional profiles"
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateInfo" },
+      "description": "Private PII and notification preferences"
+    },
+    "/users/{userId}/portfolio/{projectId}": {
+      "schema": { "$ref": "#/entities/PortfolioProject" },
+      "description": "Professional work samples"
+    },
+    "/posts/{postId}": {
+      "schema": { "$ref": "#/entities/Post" },
+      "description": "Feed posts"
+    },
+    "/posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/Comment" },
+      "description": "Post comments and replies"
+    },
+    "/jobs/{jobId}": {
+      "schema": { "$ref": "#/entities/JobListing" },
+      "description": "Job postings"
+    },
+    "/jobs/{jobId}/applications/{applicantId}": {
+      "schema": { "$ref": "#/entities/JobApplication" },
+      "description": "Job applications"
+    },
+    "/businesses/{businessId}": {
+      "schema": { "$ref": "#/entities/BusinessPage" },
+      "description": "Business and company pages"
+    },
+    "/groups/{groupId}": {
+      "schema": { "$ref": "#/entities/GroupCommunity" },
+      "description": "Professional groups"
+    },
+    "/conversations/{chatId}": {
+      "schema": { "$ref": "#/entities/Conversation" },
+      "description": "1-to-1 chat conversations"
+    },
+    "/conversations/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages inside a chat"
+    },
+    "/notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AppNotification" },
+      "description": "User notifications"
+    }
+  }
+}

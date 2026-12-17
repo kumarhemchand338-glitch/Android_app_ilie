@@ -1,0 +1,6 @@
+{
+  "name": "i Lie",
+  "description": "Professional social networking platform for every skill and profession — Your Skills. Your Identity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
