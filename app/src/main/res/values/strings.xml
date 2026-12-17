@@ -1,0 +1,20 @@
+<resources>
+    <string name="app_name">i Lie</string>
+    <string name="tagline">Your Skills. Your Identity.</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_network">Network</string>
+    <string name="nav_create">Create</string>
+    <string name="nav_jobs">Jobs</string>
+    <string name="nav_profile">Profile</string>
+    <string name="sign_in_google">Continue with Google</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_get_started">Get Started</string>
+    <string name="feed_for_you">For You</string>
+    <string name="feed_following">Following</string>
+    <string name="feed_trending">Trending</string>
+    <string name="empty_feed_title">No posts yet</string>
+    <string name="empty_feed_subtitle">Share your work or connect with skilled professionals to see updates here.</string>
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="retry">Retry</string>
+</resources>
