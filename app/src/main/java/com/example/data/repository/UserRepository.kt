@@ -111,7 +111,7 @@ class UserRepository(
                 val fsErr = generateSequence(error) { it.cause }.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
                 if (fsErr == null && error is CancellationException) throw error
                 if (auth.currentUser != null) handleFirestoreError(fsErr ?: error, OperationType.GET, path)
-                throw error
+                emit(null)
             }
     }
 
@@ -125,7 +125,7 @@ class UserRepository(
                 val fsErr = generateSequence(error) { it.cause }.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
                 if (fsErr == null && error is CancellationException) throw error
                 if (auth.currentUser?.uid == userId) handleFirestoreError(fsErr ?: error, OperationType.GET, path)
-                throw error
+                emit(null)
             }
     }
 
@@ -141,7 +141,7 @@ class UserRepository(
                 val fsErr = generateSequence(error) { it.cause }.filterIsInstance<FirebaseFirestoreException>().firstOrNull()
                 if (fsErr == null && error is CancellationException) throw error
                 if (auth.currentUser != null) handleFirestoreError(fsErr ?: error, OperationType.LIST, path)
-                throw error
+                emit(emptyList())
             }
     }
 
