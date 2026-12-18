@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "1026976505555-ia3keepqllq1vq9mg8uckm58ojm90ug4.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.iliesocial.qvnxtr",
+            "certificate_hash": "ab519e4363aafa5298ef02dbda4a7675661058da"
+          }
+        },
+        {
           "client_id": "1026976505555-0c1v6emebkolgtu73km4abc4ibde4vsa.apps.googleusercontent.com",
           "client_type": 3
         }
