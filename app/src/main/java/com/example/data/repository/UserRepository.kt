@@ -172,7 +172,21 @@ class UserRepository(
             )
             if (avatarData != null) updates["avatarData"] = avatarData.take(450_000)
             if (coverData != null) updates["coverData"] = coverData.take(450_000)
-            docRef.update(updates).await()
+            // A registration screen may be reached with a local fallback profile when
+            // the first Firestore bootstrap failed. update() would then fail forever
+            // with NOT_FOUND. Create a complete, rules-valid user document in that case.
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(updates).await()
+            } else {
+                val createPayload = mutableMapOf<String, Any>(
+                    "uid" to uid,
+                    "accountPrivate" to false,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                createPayload.putAll(updates)
+                docRef.set(createPayload).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
