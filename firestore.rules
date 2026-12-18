@@ -16,6 +16,13 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    // A FOLLOWERS post is visible only when the signed-in user has an
+    // actual follower edge under the post author's user document.
+    function isFollowerOf(authorId) {
+      return isSignedIn() &&
+        exists(/databases/$(database)/documents/users/$(authorId)/followers/$(request.auth.uid));
+    }
+
     function incoming() {
       return request.resource.data;
     }
@@ -356,7 +363,9 @@ service cloud.firestore {
     // 2. Posts, Likes & Comments
     match /posts/{postId} {
       allow get: if isSignedIn() && isValidId(postId) &&
-                    (existing().authorId == request.auth.uid || existing().visibility in ['PUBLIC', 'FOLLOWERS']);
+                    (existing().authorId == request.auth.uid ||
+                     existing().visibility == 'PUBLIC' ||
+                     (existing().visibility == 'FOLLOWERS' && isFollowerOf(existing().authorId)));
       allow list: if isSignedIn() && (existing().visibility == 'PUBLIC' || existing().authorId == request.auth.uid);
 
       allow create: if isSignedIn() && isValidId(postId) &&
