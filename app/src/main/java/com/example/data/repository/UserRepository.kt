@@ -180,13 +180,14 @@ class UserRepository(
             )
             if (avatarData != null) updates["avatarData"] = avatarData.take(450_000)
             if (coverData != null) updates["coverData"] = coverData.take(450_000)
-            // A registration screen may be reached with a local fallback profile when
-            // the first Firestore bootstrap failed. update() would then fail forever
-            // with NOT_FOUND. Create a complete, rules-valid user document in that case.
-            val existing = docRef.get().await()
-            if (existing.exists()) {
+            // Avoid a read-before-write here: a server-backed get() fails when the
+            // Firestore client is offline, even though the SDK can queue writes locally.
+            // Update first; if the profile really does not exist, create a complete
+            // rules-valid document. This also supports the local fallback profile path.
+            try {
                 docRef.update(updates).await()
-            } else {
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
                 val createPayload = mutableMapOf<String, Any>(
                     "uid" to uid,
                     "accountPrivate" to false,
@@ -225,10 +226,12 @@ class UserRepository(
             notifyMessages?.let { updates["notifyMessages"] = it }
             notifyJobs?.let { updates["notifyJobs"] = it }
             notifyFollows?.let { updates["notifyFollows"] = it }
-            val existing = docRef.get().await()
-            if (existing.exists()) {
+            // Avoid a read-before-write so a missing/offline cache does not block
+            // the final registration step. Create the private document only on NOT_FOUND.
+            try {
                 docRef.update(updates).await()
-            } else {
+            } catch (e: FirebaseFirestoreException) {
+                if (e.code != FirebaseFirestoreException.Code.NOT_FOUND) throw e
                 val createPayload = mutableMapOf<String, Any>(
                     "uid" to uid,
                     "createdAt" to FieldValue.serverTimestamp()
