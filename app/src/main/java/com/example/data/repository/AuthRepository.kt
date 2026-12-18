@@ -124,6 +124,32 @@ class AuthRepository(
         }
     }
 
+    suspend fun signInWithEmail(email: String, password: String): AuthOutcome {
+        return try {
+            val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
+            result.user?.let { AuthOutcome.Success(it) }
+                ?: AuthOutcome.Error("Sign-in completed but the user session is unavailable.")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Email sign-in failed: ${e.message}", e)
+            AuthOutcome.Error(e.localizedMessage ?: "Unable to sign in. Check your email and password.")
+        }
+    }
+
+    suspend fun createAccountWithEmail(email: String, password: String): AuthOutcome {
+        return try {
+            val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            result.user?.let { AuthOutcome.Success(it) }
+                ?: AuthOutcome.Error("Account was created but the user session is unavailable.")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.e(TAG, "Email account creation failed: ${e.message}", e)
+            AuthOutcome.Error(e.localizedMessage ?: "Unable to create account. Please try again.")
+        }
+    }
+
     suspend fun signOut(context: Context) {
         withContext(NonCancellable) {
             try {
