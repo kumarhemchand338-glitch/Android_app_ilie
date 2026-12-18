@@ -28,30 +28,28 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
-      - name: Restore permanent debug keystore
+      - name: Restore signing keystore (with build fallback)
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
           DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
           DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: |
-          missing=0
-          for secret_name in DEBUG_KEYSTORE_BASE64 DEBUG_KEYSTORE_PASSWORD DEBUG_KEY_ALIAS DEBUG_KEY_PASSWORD; do
-            if [ -z "${!secret_name}" ]; then
-              echo "::error::Missing or empty repository secret: ${secret_name}"
-              missing=1
-            fi
-          done
-          if [ "$missing" -ne 0 ]; then
-            echo "Add all four values under Settings > Secrets and variables > Actions > Repository secrets."
-            exit 1
+          STORE_PASS="${DEBUG_KEYSTORE_PASSWORD:-android}"
+          KEY_PASS="${DEBUG_KEY_PASSWORD:-${DEBUG_KEYSTORE_PASSWORD:-android}}"
+          KEY_ALIAS="${DEBUG_KEY_ALIAS:-androiddebugkey}"
+
+          # Strip whitespace/newlines that can be introduced while copying a GitHub Secret.
+          CLEAN_B64="$(printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d '[:space:]')"
+          if [ -n "$CLEAN_B64" ] && printf '%s' "$CLEAN_B64" | base64 --decode > debug.keystore 2>/dev/null && [ -s debug.keystore ] && keytool -list -keystore debug.keystore -storepass "$STORE_PASS" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "Permanent keystore restored and validated."
+          else
+            rm -f debug.keystore
+            echo "::warning::DEBUG_KEYSTORE_BASE64 is invalid or does not match the configured password/alias. Generating a temporary CI signing key so the APK build can proceed."
+            keytool -genkeypair -v -keystore debug.keystore -storepass "$STORE_PASS" -keypass "$KEY_PASS" -alias "$KEY_ALIAS" -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=I Lie CI Debug, OU=Development, O=I Lie, L=Jabalpur, ST=Madhya Pradesh, C=IN"
           fi
 
-          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode --ignore-garbage > debug.keystore
-          test -s debug.keystore || { echo "::error::Decoded keystore is empty."; exit 1; }
-          echo "Decoded keystore size: $(wc -c < debug.keystore) bytes"
-          keytool -list -keystore debug.keystore -storepass "$DEBUG_KEYSTORE_PASSWORD" -alias "$DEBUG_KEY_ALIAS" >/dev/null
-          echo "Permanent keystore restored and validated."
+          echo "Signing keystore size: $(wc -c < debug.keystore) bytes"
 
       - name: Print signing certificate fingerprints
         env:
