@@ -17,6 +17,8 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -58,7 +60,7 @@ class AuthRepository(
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                withTimeout(AUTH_TIMEOUT_MS) { auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await() }
                 true
             } else {
                 false
@@ -89,13 +91,15 @@ class AuthRepository(
             val cred = credentialManager.getCredential(activity, request).credential
             if (cred is CustomCredential && cred.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
                 val token = GoogleIdTokenCredential.createFrom(cred.data).idToken
-                val result = auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await()
+                val result = withTimeout(AUTH_TIMEOUT_MS) { auth.signInWithCredential(GoogleAuthProvider.getCredential(token, null)).await() }
                 val user = result.user
                 if (user != null) AuthOutcome.Success(user)
                 else AuthOutcome.Error("Sign-in succeeded but user session is unavailable.")
             } else {
                 AuthOutcome.Error("Unexpected credential type returned.")
             }
+        } catch (e: TimeoutCancellationException) {
+            AuthOutcome.Error("Google Sign-In timed out. Check your internet connection and try again.")
         } catch (e: GetCredentialCancellationException) {
             Log.w(TAG, "Google Sign-In flow cancelled or dismissed: ${e.message}", e)
             AuthOutcome.Cancelled
@@ -126,9 +130,11 @@ class AuthRepository(
 
     suspend fun signInWithEmail(email: String, password: String): AuthOutcome {
         return try {
-            val result = auth.signInWithEmailAndPassword(email.trim(), password).await()
+            val result = withTimeout(AUTH_TIMEOUT_MS) { auth.signInWithEmailAndPassword(email.trim(), password).await() }
             result.user?.let { AuthOutcome.Success(it) }
                 ?: AuthOutcome.Error("Sign-in completed but the user session is unavailable.")
+        } catch (e: TimeoutCancellationException) {
+            AuthOutcome.Error("Sign-in timed out. Check your internet connection and try again.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -139,9 +145,11 @@ class AuthRepository(
 
     suspend fun createAccountWithEmail(email: String, password: String): AuthOutcome {
         return try {
-            val result = auth.createUserWithEmailAndPassword(email.trim(), password).await()
+            val result = withTimeout(AUTH_TIMEOUT_MS) { auth.createUserWithEmailAndPassword(email.trim(), password).await() }
             result.user?.let { AuthOutcome.Success(it) }
                 ?: AuthOutcome.Error("Account was created but the user session is unavailable.")
+        } catch (e: TimeoutCancellationException) {
+            AuthOutcome.Error("Account creation timed out. Check your internet connection and try again.")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -183,6 +191,7 @@ class AuthRepository(
 
     private companion object {
         const val TAG = "Auth"
+        const val AUTH_TIMEOUT_MS = 20_000L
     }
 }
 
