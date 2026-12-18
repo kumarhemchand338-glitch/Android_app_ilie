@@ -28,6 +28,12 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Compile app before signing validation
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:compileDebugKotlin --stacktrace
+
       # A temporary key makes a green build but breaks Google Sign-In. Never silently fall back.
       - name: Restore and validate permanent signing keystore
         env:
