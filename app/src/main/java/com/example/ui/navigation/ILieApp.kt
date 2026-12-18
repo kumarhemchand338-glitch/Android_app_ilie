@@ -56,6 +56,7 @@ import com.example.ui.screens.settings.SettingsScreen
 import com.example.ui.theme.ILieTheme
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 private object Routes {
     const val HOME = "home"
@@ -144,8 +145,10 @@ private fun AuthenticatedAppShell(
         // Never leave a newly authenticated user on an endless spinner if Firestore
         // profile creation/read fails. Keep a local profile so the registration screen
         // can show the next actionable step and its own save error.
-        val result = container.userRepository.ensureProfileInitialized(firebaseUser)
-        fallbackProfile = result.getOrNull() ?: UserProfile(
+        val result = withTimeoutOrNull(15_000L) {
+            container.userRepository.ensureProfileInitialized(firebaseUser)
+        }
+        fallbackProfile = result?.getOrNull() ?: UserProfile(
             uid = uid,
             fullName = firebaseUser.displayName?.takeIf { it.isNotBlank() } ?: "i Lie Professional",
             profession = "Skilled Professional",
