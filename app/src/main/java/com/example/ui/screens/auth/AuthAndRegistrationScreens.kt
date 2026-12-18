@@ -480,7 +480,9 @@ fun UserRegistrationScreen(
                 saving = false
             }
         }
-        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+    }
+
+    modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
         Text("Complete Your Profile", style = MaterialTheme.typography.headlineSmall)
