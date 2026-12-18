@@ -32,8 +32,10 @@ jobs:
         env:
           DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE_BASE64" ] && [ -n "$DEBUG_KEYSTORE_PASSWORD" ]; then
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ] && [ -n "$DEBUG_KEYSTORE_PASSWORD" ] && [ -n "$DEBUG_KEY_ALIAS" ] && [ -n "$DEBUG_KEY_PASSWORD" ]; then
             echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
             echo "Using the permanent GitHub Actions debug keystore."
           else
@@ -47,13 +49,25 @@ jobs:
               -keysize 2048 \
               -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
+            echo "DEBUG_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
+            echo "DEBUG_KEY_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
+            echo "DEBUG_KEY_PASSWORD=android" >> "$GITHUB_ENV"
           fi
 
       - name: Print signing certificate fingerprints
+        env:
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
         run: |
-          keytool -list -v -keystore debug.keystore -storepass "${{ secrets.DEBUG_KEYSTORE_PASSWORD || 'android' }}" -alias androiddebugkey | grep -E 'SHA1:|SHA256:'
+          STORE_PASS="${DEBUG_KEYSTORE_PASSWORD:-android}"
+          KEY_ALIAS="${DEBUG_KEY_ALIAS:-androiddebugkey}"
+          keytool -list -v -keystore debug.keystore -storepass "$STORE_PASS" -alias "$KEY_ALIAS" | grep -E 'SHA1:|SHA256:'
 
       - name: Build Debug APK
+        env:
+          DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+          DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
+          DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
           ./gradlew :app:assembleDebug --stacktrace
