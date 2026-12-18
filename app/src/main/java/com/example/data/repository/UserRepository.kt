@@ -30,11 +30,18 @@ class UserRepository(
         auth.currentUser?.uid?.takeIf { it.isNotBlank() }
             ?: throw IllegalStateException("User must be signed in with Google before accessing Firestore.")
 
+    // Keep Firestore networking enabled before server-backed profile operations.
+    // A previous offline state otherwise makes even the final registration save fail.
+    private suspend fun ensureFirestoreNetwork() {
+        db.enableNetwork().await()
+    }
+
     suspend fun ensureProfileInitialized(firebaseUser: FirebaseUser): Result<UserProfile> {
         val uid = firebaseUser.uid
         val docRef = db.collection("users").document(uid)
         val privateRef = docRef.collection("private").document("info")
         return try {
+            ensureFirestoreNetwork()
             val snap = docRef.get().await()
             if (snap.exists()) {
                 val existing = snap.toObject(UserProfile::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
@@ -155,6 +162,7 @@ class UserRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val docRef = db.collection("users").document(uid)
         return try {
+            ensureFirestoreNetwork()
             val cleanName = InputValidator.sanitizeText(fullName, 80).ifEmpty { "i Lie Professional" }
             val cleanProfession = InputValidator.sanitizeText(profession, 80).ifEmpty { "Skilled Professional" }
             val updates = mutableMapOf<String, Any>(
@@ -208,6 +216,7 @@ class UserRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val docRef = db.collection("users").document(uid).collection("private").document("info")
         return try {
+            ensureFirestoreNetwork()
             val updates = mutableMapOf<String, Any>("updatedAt" to FieldValue.serverTimestamp())
             email?.let { updates["email"] = it.trim().take(160) }
             phoneNumber?.let { updates["phoneNumber"] = it.trim().take(40) }
