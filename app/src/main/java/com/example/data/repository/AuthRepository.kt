@@ -65,7 +65,8 @@ class AuthRepository(
             }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            Log.e(TAG, "Google auto sign-in failed (" + e.javaClass.simpleName + "): " + e.message, e)
             false
         }
     }
@@ -101,8 +102,25 @@ class AuthRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Google Sign-In failed", e)
-            AuthOutcome.Error(e.localizedMessage ?: "Google Sign-In failed")
+            Log.e(TAG, "Google Sign-In failed (" + e.javaClass.simpleName + "): " + e.message, e)
+            AuthOutcome.Error(buildGoogleSignInError(e))
+        }
+    }
+
+    private fun buildGoogleSignInError(error: Exception): String {
+        val firebaseCode = (error as? com.google.firebase.auth.FirebaseAuthException)?.errorCode
+        val details = generateSequence(error as Throwable?) { it.cause }
+            .mapNotNull { cause ->
+                cause.message?.takeIf { it.isNotBlank() }?.let { cause.javaClass.simpleName + ": " + it }
+            }
+            .distinct()
+            .take(3)
+            .joinToString(" → ")
+        return buildString {
+            append("Google Sign-In failed [" + error.javaClass.simpleName + "]")
+            if (!firebaseCode.isNullOrBlank()) append(" (" + firebaseCode + ")")
+            if (details.isNotBlank()) append(": " + details)
+            else append(". Please check internet, Google Play services, OAuth client ID, and Firebase SHA-1/SHA-256.")
         }
     }
 
