@@ -1,7 +1,6 @@
 package com.example.di
 
 import android.content.Context
-import com.example.R
 import com.example.data.local.AppPreferences
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.ChatRepository
@@ -14,10 +13,12 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
-    private val databaseId: String = appContext.getString(R.string.firestore_database_id)
 
     val auth = Firebase.auth
-    val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(databaseId)
+    // Use the project's standard Firestore database. The previous resource value
+    // was an applet UUID, not a Firestore database ID, so it selected a non-existent
+    // named database and caused profile reads/writes to report the client offline.
+    val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
 
     val preferences = AppPreferences(appContext)
     val authRepository = AuthRepository(auth)
