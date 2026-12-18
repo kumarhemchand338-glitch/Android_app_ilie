@@ -179,7 +179,12 @@ private fun AuthenticatedAppShell(
             initialProfile = currentProfile,
             userEmail = firebaseUser.email ?: privateInfo?.email ?: "",
             userRepository = container.userRepository,
-            onCompleted = { }
+            onCompleted = {
+                // The profile listener may have failed while the device was offline.
+                // Advance the local shell immediately after the repository confirms all
+                // registration writes, instead of leaving the user on the final step.
+                fallbackProfile = currentProfile.copy(profileCompleted = true)
+            }
         )
         return
     }
