@@ -370,280 +370,164 @@ fun UserRegistrationScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-
+    var step by remember(initialProfile.uid) { mutableStateOf(0) }
     var fullName by remember(initialProfile.uid) { mutableStateOf(initialProfile.fullName) }
-    var avatarData by remember(initialProfile.uid) { mutableStateOf(initialProfile.avatarData) }
-    var phone by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf(userEmail) }
-    var country by remember { mutableStateOf(initialProfile.country) }
-    var state by remember { mutableStateOf(initialProfile.state) }
-    var city by remember { mutableStateOf(initialProfile.city) }
-    var profession by remember { mutableStateOf(if (initialProfile.profession == "Skilled Professional") "" else initialProfile.profession) }
-    var skillsText by remember { mutableStateOf(initialProfile.skills.joinToString(", ")) }
-    var experienceYears by remember { mutableStateOf(if (initialProfile.experienceYears > 0) initialProfile.experienceYears.toString() else "") }
-    var bio by remember { mutableStateOf(initialProfile.bio) }
-    var preferredLanguage by remember { mutableStateOf(initialProfile.preferredLanguage.ifBlank { "English" }) }
-    var isSaving by remember { mutableStateOf(false) }
-    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var profession by remember(initialProfile.uid) { mutableStateOf(if (initialProfile.profession == "Skilled Professional") "" else initialProfile.profession) }
+    var skillsText by remember(initialProfile.uid) { mutableStateOf(initialProfile.skills.joinToString(", ")) }
+    var years by remember(initialProfile.uid) { mutableStateOf(if (initialProfile.experienceYears > 0) initialProfile.experienceYears.toString() else "") }
+    var phone by remember(initialProfile.uid) { mutableStateOf("") }
+    var email by remember(initialProfile.uid) { mutableStateOf(userEmail) }
+    var city by remember(initialProfile.uid) { mutableStateOf(initialProfile.city) }
+    var state by remember(initialProfile.uid) { mutableStateOf(initialProfile.state) }
+    var country by remember(initialProfile.uid) { mutableStateOf(initialProfile.country) }
+    var bio by remember(initialProfile.uid) { mutableStateOf(initialProfile.bio) }
+    var language by remember(initialProfile.uid) { mutableStateOf(initialProfile.preferredLanguage.ifBlank { "English" }) }
+    var avatar by remember(initialProfile.uid) { mutableStateOf(initialProfile.avatarData) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
 
-    val suggestedProfessions = remember {
-        listOf("Electrician", "Plumber", "Farmer", "Graphic Designer", "Video Editor", "Programmer", "Mechanic", "Freelancer", "Technician")
-    }
+    val professions = remember { listOf("Graphic Designer", "Video Editor", "Programmer", "Mechanic", "Freelancer", "Technician") }
     val languages = remember { listOf("English", "Hindi", "Spanish", "French", "Arabic") }
+    val titles = remember { listOf("Your identity", "Your skills", "Contact details", "Your location", "About you", "Language & photo") }
 
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                val res = ImageCompressor.compressUriToDataUrl(context, uri, maxDimension = 512)
-                res.onSuccess { avatarData = it }
-                    .onFailure { errorMsg = it.localizedMessage ?: "Could not load photo" }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
+        if (uri != null) scope.launch {
+            val result = ImageCompressor.compressUriToDataUrl(context, uri, maxDimension = 512)
+            result.onSuccess { avatar = it }.onFailure { error = it.localizedMessage ?: "Could not load photo" }
+        }
+    }
+
+    fun save() {
+        val exp = years.toLongOrNull() ?: 0L
+        if (fullName.isBlank() || profession.isBlank()) {
+            error = "Please enter your name and profession."
+            step = 0
+            return
+        }
+        if (exp !in 0L..80L) {
+            error = "Experience must be between 0 and 80 years."
+            step = 1
+            return
+        }
+        saving = true
+        error = null
+        scope.launch {
+            val profileResult = userRepository.updateProfile(
+                fullName = fullName,
+                profession = profession,
+                skills = InputValidator.parseCommaList(skillsText),
+                experienceYears = exp,
+                bio = bio,
+                country = country,
+                state = state,
+                city = city,
+                preferredLanguage = language,
+                avatarData = avatar,
+                markCompleted = false
+            )
+            if (profileResult.isFailure) {
+                saving = false
+                error = profileResult.exceptionOrNull()?.localizedMessage ?: "Could not save profile."
+                return@launch
             }
+            val privateResult = userRepository.updatePrivateContactAndPrefs(email = email, phoneNumber = phone)
+            if (privateResult.isFailure) {
+                saving = false
+                error = privateResult.exceptionOrNull()?.localizedMessage ?: "Could not save private contact details. Please retry."
+                return@launch
+            }
+            val completeResult = userRepository.updateProfile(
+                fullName = fullName,
+                profession = profession,
+                skills = InputValidator.parseCommaList(skillsText),
+                experienceYears = exp,
+                bio = bio,
+                country = country,
+                state = state,
+                city = city,
+                preferredLanguage = language,
+                avatarData = avatar,
+                markCompleted = true
+            )
+            saving = false
+            completeResult.onSuccess { onCompleted() }
+                .onFailure { error = it.localizedMessage ?: "Could not complete profile. Please retry." }
         }
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(20.dp)
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column {
-                Text(
-                    text = "Complete Your Profile",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onBackground
-                )
-                Text(
-                    text = "No college degree required—showcase what you do best.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            TextButton(
-                enabled = !isSaving,
-                onClick = {
-                    isSaving = true
-                    scope.launch {
-                        userRepository.updateProfile(
-                            fullName = fullName.ifBlank { initialProfile.fullName },
-                            profession = profession.ifBlank { "Skilled Professional" },
-                            skills = InputValidator.parseCommaList(skillsText),
-                            experienceYears = experienceYears.toLongOrNull() ?: 0L,
-                            bio = bio,
-                            country = country,
-                            state = state,
-                            city = city,
-                            preferredLanguage = preferredLanguage,
-                            avatarData = avatarData,
-                            markCompleted = true
-                        )
-                        isSaving = false
-                        onCompleted()
-                    }
-                },
-                modifier = Modifier.testTag("registration_skip_button")
-            ) {
-                Text("Skip")
-            }
-        }
-
-        Spacer(Modifier.height(16.dp))
-
+        Text("Complete Your Profile", style = MaterialTheme.typography.headlineSmall)
+        Spacer(Modifier.height(6.dp))
+        Text("Step " + (step + 1) + " of 6  •  " + titles[step], color = MaterialTheme.colorScheme.primary)
+        Spacer(Modifier.height(18.dp))
         FloatingCard {
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(92.dp)
-                        .clickable {
-                            photoPicker.launch(
-                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                            )
-                        }
-                        .testTag("registration_pick_photo")
-                ) {
-                    UserAvatar(name = fullName.ifBlank { "i Lie" }, avatarData = avatarData, size = 92.dp)
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .size(30.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Rounded.AddAPhoto,
-                                contentDescription = "Pick profile photo",
-                                tint = Color.White,
-                                modifier = Modifier.size(16.dp)
-                            )
+            when (step) {
+                0 -> {
+                    OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("Full Name") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(value = profession, onValueChange = { profession = it }, label = { Text("Profession") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        professions.forEach { item -> SkillTagChip(label = item, selected = profession.equals(item, true), onClick = { profession = item }) }
+                    }
+                }
+                1 -> {
+                    OutlinedTextField(value = skillsText, onValueChange = { skillsText = it }, label = { Text("Skills (comma-separated)") }, minLines = 2, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(value = years, onValueChange = { years = it.filter { ch -> ch.isDigit() }.take(2) }, label = { Text("Years of Experience") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                }
+                2 -> {
+                    OutlinedTextField(value = phone, onValueChange = { phone = it.filter { ch -> ch.isDigit() || ch == '+' || ch == ' ' || ch == '-' }.take(20) }, label = { Text("Phone (Optional)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(value = email, onValueChange = { email = it }, label = { Text("Email (Private)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                }
+                3 -> {
+                    OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text("State") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                }
+                4 -> {
+                    OutlinedTextField(value = country, onValueChange = { country = it }, label = { Text("Country") }, singleLine = true, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(14.dp))
+                    OutlinedTextField(value = bio, onValueChange = { bio = it.take(600) }, label = { Text("Short Biography") }, minLines = 3, maxLines = 5, enabled = !saving, modifier = Modifier.fillMaxWidth())
+                }
+                else -> {
+                    Text("Preferred Language", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        languages.forEach { item -> SkillTagChip(label = item, selected = language == item, onClick = { language = item }) }
+                    }
+                    Spacer(Modifier.height(22.dp))
+                    Text("Profile Photo (Optional)", style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(10.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        UserAvatar(name = fullName.ifBlank { "i Lie" }, avatarData = avatar, size = 64.dp)
+                        Spacer(Modifier.width(14.dp))
+                        Button(onClick = { photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }, enabled = !saving) {
+                            Icon(Icons.Rounded.AddAPhoto, contentDescription = null)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Choose Photo")
                         }
                     }
                 }
             }
-
-            Spacer(Modifier.height(16.dp))
-
-            OutlinedTextField(
-                value = fullName,
-                onValueChange = { fullName = it },
-                label = { Text("Full Name") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = profession,
-                onValueChange = { profession = it },
-                label = { Text("Primary Profession (e.g. Electrician, Designer)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                suggestedProfessions.forEach { prof ->
-                    SkillTagChip(
-                        label = prof,
-                        selected = profession.equals(prof, ignoreCase = true),
-                        onClick = { profession = prof }
-                    )
+            if (error != null) {
+                Spacer(Modifier.height(14.dp))
+                Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+            Spacer(Modifier.height(22.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (step > 0) {
+                    Button(onClick = { error = null; step -= 1 }, enabled = !saving, modifier = Modifier.weight(1f)) { Text("Back") }
+                }
+                Button(onClick = { error = null; if (step < 5) step += 1 else save() }, enabled = !saving, modifier = Modifier.weight(1f)) {
+                    if (saving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
+                    else Text(if (step == 5) "Save & Enter i Lie" else "Next")
                 }
             }
-
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = skillsText,
-                onValueChange = { skillsText = it },
-                label = { Text("Skills (comma-separated, e.g. Solar Wiring, Fitting)") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(
-                    value = experienceYears,
-                    onValueChange = { experienceYears = it.filter { ch -> ch.isDigit() }.take(2) },
-                    label = { Text("Years Exp.") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it },
-                    label = { Text("Phone (Optional)") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                    singleLine = true,
-                    modifier = Modifier.weight(1.4f)
-                )
-            }
-
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = email,
-                onValueChange = { email = it },
-                label = { Text("Email (Private)") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = city,
-                    onValueChange = { city = it },
-                    label = { Text("City") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = state,
-                    onValueChange = { state = it },
-                    label = { Text("State") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-                OutlinedTextField(
-                    value = country,
-                    onValueChange = { country = it },
-                    label = { Text("Country") },
-                    singleLine = true,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            OutlinedTextField(
-                value = bio,
-                onValueChange = { bio = it },
-                label = { Text("Short Biography") },
-                minLines = 2,
-                maxLines = 4,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            Spacer(Modifier.height(12.dp))
-            Text("Preferred Language", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                languages.forEach { lang ->
-                    SkillTagChip(
-                        label = lang,
-                        selected = preferredLanguage == lang,
-                        onClick = { preferredLanguage = lang }
-                    )
-                }
-            }
-
-            if (errorMsg != null) {
-                Spacer(Modifier.height(10.dp))
-                Text(errorMsg!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
-            }
-
-            Spacer(Modifier.height(18.dp))
-            ILiePrimaryButton(
-                text = if (isSaving) "Saving..." else "Save & Enter i Lie",
-                icon = Icons.Rounded.CheckCircle,
-                enabled = !isSaving,
-                onClick = {
-                    isSaving = true
-                    errorMsg = null
-                    scope.launch {
-                        val res = userRepository.updateProfile(
-                            fullName = fullName,
-                            profession = profession,
-                            skills = InputValidator.parseCommaList(skillsText),
-                            experienceYears = experienceYears.toLongOrNull() ?: 0L,
-                            bio = bio,
-                            country = country,
-                            state = state,
-                            city = city,
-                            preferredLanguage = preferredLanguage,
-                            avatarData = avatarData,
-                            markCompleted = true
-                        )
-                        userRepository.updatePrivateContactAndPrefs(
-                            email = email,
-                            phoneNumber = phone
-                        )
-                        isSaving = false
-                        res.onSuccess { onCompleted() }
-                            .onFailure { errorMsg = it.localizedMessage ?: "Failed to save profile" }
-                    }
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("registration_save_button")
-            )
         }
     }
 }
