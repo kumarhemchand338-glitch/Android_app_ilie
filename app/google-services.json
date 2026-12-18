@@ -12,7 +12,12 @@
           "package_name": "com.aistudio.iliesocial.qvnxtr"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "1026976505555-0c1v6emebkolgtu73km4abc4ibde4vsa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "AIzaSyBM4OWhLvD2FbNgfs-P3ProZDk_BtOzYZQ"
@@ -20,7 +25,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1026976505555-0c1v6emebkolgtu73km4abc4ibde4vsa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
