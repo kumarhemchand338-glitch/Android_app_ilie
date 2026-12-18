@@ -1,6 +1,7 @@
 package com.example.di
 
 import android.content.Context
+import com.example.R
 import com.example.data.local.AppPreferences
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.ChatRepository
@@ -13,12 +14,13 @@ import com.google.firebase.firestore.FirebaseFirestore
 
 class AppContainer(context: Context) {
     private val appContext = context.applicationContext
+    private val databaseId: String = appContext.getString(R.string.firestore_database_id)
 
     val auth = Firebase.auth
-    // Use the project's standard Firestore database. The previous resource value
-    // was an applet UUID, not a Firestore database ID, so it selected a non-existent
-    // named database and caused profile reads/writes to report the client offline.
-    val firestore: FirebaseFirestore = FirebaseFirestore.getInstance()
+    // This AI Studio project provisions a named Firestore database (also declared
+    // in firebase.json). Do not silently switch to "(default)": that points at a
+    // different database and leaves profile reads/writes disconnected from the app data.
+    val firestore: FirebaseFirestore = FirebaseFirestore.getInstance(databaseId)
 
     val preferences = AppPreferences(appContext)
     val authRepository = AuthRepository(auth)
