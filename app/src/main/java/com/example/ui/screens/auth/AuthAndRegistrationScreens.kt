@@ -57,6 +57,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.repository.AuthOutcome
@@ -82,6 +83,9 @@ fun AuthScreen(
     val scope = rememberCoroutineScope()
     var isLoading by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var isSignUp by remember { mutableStateOf(false) }
     var legalDialogTitle by remember { mutableStateOf<String?>(null) }
 
     Box(
@@ -150,6 +154,94 @@ fun AuthScreen(
                     }
                     Spacer(Modifier.height(14.dp))
                 }
+
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it },
+                    label = { Text("Email address") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    modifier = Modifier.fillMaxWidth().testTag("email_input")
+                )
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    enabled = !isLoading,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth().testTag("password_input")
+                )
+                Spacer(Modifier.height(14.dp))
+                Button(
+                    onClick = {
+                        val cleanEmail = email.trim()
+                        when {
+                            cleanEmail.isBlank() || !android.util.Patterns.EMAIL_ADDRESS.matcher(cleanEmail).matches() ->
+                                errorMessage = "Please enter a valid email address."
+                            password.length < 6 ->
+                                errorMessage = "Password must be at least 6 characters."
+                            else -> {
+                                isLoading = true
+                                errorMessage = null
+                                scope.launch {
+                                    val outcome = if (isSignUp) {
+                                        authRepository.createAccountWithEmail(cleanEmail, password)
+                                    } else {
+                                        authRepository.signInWithEmail(cleanEmail, password)
+                                    }
+                                    isLoading = false
+                                    when (outcome) {
+                                        is AuthOutcome.Success -> onAuthenticated()
+                                        is AuthOutcome.Cancelled -> Unit
+                                        is AuthOutcome.Error -> errorMessage = outcome.message
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    enabled = !isLoading,
+                    modifier = Modifier.fillMaxWidth().height(52.dp).testTag("email_auth_button"),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    } else {
+                        Text(
+                            text = if (isSignUp) "Create account" else "Sign in with Email",
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+                TextButton(
+                    enabled = !isLoading,
+                    onClick = {
+                        isSignUp = !isSignUp
+                        errorMessage = null
+                    },
+                    modifier = Modifier.fillMaxWidth().testTag("toggle_auth_mode")
+                ) {
+                    Text(
+                        if (isSignUp) "Already have an account? Sign in"
+                        else "New to i Lie? Create an account"
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = "OR",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(12.dp))
 
                 // Visible Interactive Credential Manager Google Sign-In Button
                 Button(
