@@ -138,9 +138,19 @@ private fun AuthenticatedAppShell(
 ) {
     val uid = firebaseUser.uid
     var profileReady by remember(uid) { mutableStateOf(false) }
+    var fallbackProfile by remember(uid) { mutableStateOf<UserProfile?>(null) }
 
     LaunchedEffect(uid) {
-        container.userRepository.ensureProfileInitialized(firebaseUser)
+        // Never leave a newly authenticated user on an endless spinner if Firestore
+        // profile creation/read fails. Keep a local profile so the registration screen
+        // can show the next actionable step and its own save error.
+        val result = container.userRepository.ensureProfileInitialized(firebaseUser)
+        fallbackProfile = result.getOrNull() ?: UserProfile(
+            uid = uid,
+            fullName = firebaseUser.displayName?.takeIf { it.isNotBlank() } ?: "i Lie Professional",
+            profession = "Skilled Professional",
+            profileCompleted = false
+        )
         profileReady = true
     }
 
@@ -149,14 +159,14 @@ private fun AuthenticatedAppShell(
     val privateInfo by container.userRepository.observePrivateInfo(uid)
         .collectAsStateWithLifecycle(initialValue = null)
 
-    if (!profileReady || userProfile == null) {
+    if (!profileReady || (userProfile == null && fallbackProfile == null)) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
         }
         return
     }
 
-    val currentProfile = userProfile ?: UserProfile(
+    val currentProfile = userProfile ?: fallbackProfile ?: UserProfile(
         uid = uid,
         fullName = firebaseUser.displayName ?: "i Lie Professional"
     )
