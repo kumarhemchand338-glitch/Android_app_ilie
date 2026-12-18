@@ -35,25 +35,21 @@ jobs:
           DEBUG_KEY_ALIAS: ${{ secrets.DEBUG_KEY_ALIAS }}
           DEBUG_KEY_PASSWORD: ${{ secrets.DEBUG_KEY_PASSWORD }}
         run: |
-          if [ -n "$DEBUG_KEYSTORE_BASE64" ] && [ -n "$DEBUG_KEYSTORE_PASSWORD" ] && [ -n "$DEBUG_KEY_ALIAS" ] && [ -n "$DEBUG_KEY_PASSWORD" ]; then
-            echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
-            echo "Using the permanent GitHub Actions debug keystore."
-          else
-            echo "::warning::Permanent keystore secrets are not configured. This build will use a temporary key; Google Sign-In fingerprints will change."
-            keytool -genkeypair -v \
-              -keystore debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-            echo "DEBUG_KEYSTORE_PASSWORD=android" >> "$GITHUB_ENV"
-            echo "DEBUG_KEY_ALIAS=androiddebugkey" >> "$GITHUB_ENV"
-            echo "DEBUG_KEY_PASSWORD=android" >> "$GITHUB_ENV"
+          missing=0
+          for secret_name in DEBUG_KEYSTORE_BASE64 DEBUG_KEYSTORE_PASSWORD DEBUG_KEY_ALIAS DEBUG_KEY_PASSWORD; do
+            if [ -z "${!secret_name}" ]; then
+              echo "::error::Missing or empty repository secret: ${secret_name}"
+              missing=1
+            fi
+          done
+          if [ "$missing" -ne 0 ]; then
+            echo "Add all four values under Settings > Secrets and variables > Actions > Repository secrets."
+            exit 1
           fi
 
+          echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+          keytool -list -keystore debug.keystore -storepass "$DEBUG_KEYSTORE_PASSWORD" -alias "$DEBUG_KEY_ALIAS" >/dev/null
+          echo "Permanent keystore restored and validated."
       - name: Print signing certificate fingerprints
         env:
           DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
