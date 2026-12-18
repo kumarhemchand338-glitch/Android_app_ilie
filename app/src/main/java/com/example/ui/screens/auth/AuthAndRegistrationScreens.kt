@@ -73,6 +73,7 @@ import com.example.ui.theme.SoftBlueTint
 import com.example.util.ImageCompressor
 import com.example.util.InputValidator
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 @Composable
 fun AuthScreen(
@@ -412,50 +413,73 @@ fun UserRegistrationScreen(
         saving = true
         error = null
         scope.launch {
-            val profileResult = userRepository.updateProfile(
-                fullName = fullName,
-                profession = profession,
-                skills = InputValidator.parseCommaList(skillsText),
-                experienceYears = exp,
-                bio = bio,
-                country = country,
-                state = state,
-                city = city,
-                preferredLanguage = language,
-                avatarData = avatar,
-                markCompleted = false
-            )
-            if (profileResult.isFailure) {
-                saving = false
-                error = profileResult.exceptionOrNull()?.localizedMessage ?: "Could not save profile."
-                return@launch
-            }
-            val privateResult = userRepository.updatePrivateContactAndPrefs(email = email, phoneNumber = phone)
-            if (privateResult.isFailure) {
-                saving = false
-                error = privateResult.exceptionOrNull()?.localizedMessage ?: "Could not save private contact details. Please retry."
-                return@launch
-            }
-            val completeResult = userRepository.updateProfile(
-                fullName = fullName,
-                profession = profession,
-                skills = InputValidator.parseCommaList(skillsText),
-                experienceYears = exp,
-                bio = bio,
-                country = country,
-                state = state,
-                city = city,
-                preferredLanguage = language,
-                avatarData = avatar,
-                markCompleted = true
-            )
-            saving = false
-            completeResult.onSuccess { onCompleted() }
-                .onFailure { error = it.localizedMessage ?: "Could not complete profile. Please retry." }
-        }
-    }
+            try {
+                // Bound the complete three-step Firestore save so a stalled network
+                // request cannot leave the registration screen loading forever.
+                val saveError = withTimeoutOrNull(45_000L) {
+                    val profileResult = userRepository.updateProfile(
+                        fullName = fullName,
+                        profession = profession,
+                        skills = InputValidator.parseCommaList(skillsText),
+                        experienceYears = exp,
+                        bio = bio,
+                        country = country,
+                        state = state,
+                        city = city,
+                        preferredLanguage = language,
+                        avatarData = avatar,
+                        markCompleted = false
+                    )
+                    if (profileResult.isFailure) {
+                        return@withTimeoutOrNull profileResult.exceptionOrNull()?.localizedMessage
+                            ?: "Could not save your public profile. Please retry."
+                    }
 
-    Column(
+                    val privateResult = userRepository.updatePrivateContactAndPrefs(
+                        email = email,
+                        phoneNumber = phone
+                    )
+                    if (privateResult.isFailure) {
+                        return@withTimeoutOrNull privateResult.exceptionOrNull()?.localizedMessage
+                            ?: "Could not save private contact details. Please retry."
+                    }
+
+                    val completeResult = userRepository.updateProfile(
+                        fullName = fullName,
+                        profession = profession,
+                        skills = InputValidator.parseCommaList(skillsText),
+                        experienceYears = exp,
+                        bio = bio,
+                        country = country,
+                        state = state,
+                        city = city,
+                        preferredLanguage = language,
+                        avatarData = avatar,
+                        markCompleted = true
+                    )
+                    if (completeResult.isFailure) {
+                        completeResult.exceptionOrNull()?.localizedMessage
+                            ?: "Could not finish your profile. Please retry."
+                    } else {
+                        onCompleted()
+                        ""
+                    }
+                }
+
+                error = when {
+                    saveError == null ->
+                        "Saving your profile timed out. Check your internet connection and tap Save & Enter again."
+                    saveError.isNotBlank() -> saveError
+                    else -> null
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.localizedMessage ?: "Could not save your profile. Please try again."
+            } finally {
+                saving = false
+            }
+        }
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
             .statusBarsPadding().navigationBarsPadding().verticalScroll(rememberScrollState()).padding(20.dp)
     ) {
