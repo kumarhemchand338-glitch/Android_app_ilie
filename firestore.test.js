@@ -171,6 +171,38 @@ test("Posts create, edit, like, comment, and ownership enforcement", async () =>
   );
 });
 
+test("FOLLOWERS posts require a real follower relationship", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const charlieDb = testEnv.authenticatedContext("charlie_789").firestore();
+  const now = new Date(Date.now() - 1000);
+
+  await assertSucceeds(
+    aliceDb.collection("posts").doc("followers_post").set({
+      authorId: ALICE_UID,
+      authorName: "Alice Sharma",
+      caption: "Followers-only update",
+      visibility: "FOLLOWERS",
+      createdAt: now,
+      updatedAt: now,
+    })
+  );
+
+  // A signed-in stranger must not read a followers-only post.
+  await assertFails(bobDb.collection("posts").doc("followers_post").get());
+
+  // The target user creates the follower edge under the author's profile.
+  await assertSucceeds(
+    bobDb.collection("users").doc(ALICE_UID).collection("followers").doc(BOB_UID).set({
+      followerId: BOB_UID,
+      createdAt: now,
+    })
+  );
+
+  await assertSucceeds(bobDb.collection("posts").doc("followers_post").get());
+  await assertFails(charlieDb.collection("posts").doc("followers_post").get());
+});
+
 test("Jobs, Applications, Conversations, and Notifications isolation", async () => {
   const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
   const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
