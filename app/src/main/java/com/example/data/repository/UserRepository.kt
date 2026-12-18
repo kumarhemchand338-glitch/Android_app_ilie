@@ -216,7 +216,17 @@ class UserRepository(
             notifyMessages?.let { updates["notifyMessages"] = it }
             notifyJobs?.let { updates["notifyJobs"] = it }
             notifyFollows?.let { updates["notifyFollows"] = it }
-            docRef.update(updates).await()
+            val existing = docRef.get().await()
+            if (existing.exists()) {
+                docRef.update(updates).await()
+            } else {
+                val createPayload = mutableMapOf<String, Any>(
+                    "uid" to uid,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                createPayload.putAll(updates)
+                docRef.set(createPayload).await()
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
