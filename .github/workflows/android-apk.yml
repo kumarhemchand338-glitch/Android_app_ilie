@@ -48,8 +48,11 @@ jobs:
           fi
 
           echo "$DEBUG_KEYSTORE_BASE64" | base64 --decode > debug.keystore
+          test -s debug.keystore || { echo "::error::Decoded keystore is empty."; exit 1; }
+          echo "Decoded keystore size: $(wc -c < debug.keystore) bytes"
           keytool -list -keystore debug.keystore -storepass "$DEBUG_KEYSTORE_PASSWORD" -alias "$DEBUG_KEY_ALIAS" >/dev/null
           echo "Permanent keystore restored and validated."
+
       - name: Print signing certificate fingerprints
         env:
           DEBUG_KEYSTORE_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
