@@ -43,6 +43,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -60,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.example.data.local.AppPreferences
 import com.example.data.repository.AuthOutcome
 import com.example.data.repository.AuthRepository
 import com.example.data.repository.UserRepository
@@ -72,6 +74,7 @@ import com.example.ui.components.UserAvatar
 import com.example.ui.theme.SoftBlueTint
 import com.example.util.ImageCompressor
 import com.example.util.InputValidator
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -367,6 +370,7 @@ fun UserRegistrationScreen(
     initialProfile: UserProfile,
     userEmail: String,
     userRepository: UserRepository,
+    preferences: AppPreferences,
     onCompleted: () -> Unit
 ) {
     val context = LocalContext.current
@@ -398,14 +402,51 @@ fun UserRegistrationScreen(
         }
     }
 
-    fun save() {
-        val exp = years.toLongOrNull() ?: 0L
-        if (fullName.isBlank() || profession.isBlank()) {
-            error = "Please enter your name and profession."
-            step = 0
-            return
+    var draftLoaded by remember(initialProfile.uid) { mutableStateOf(false) }
+
+    LaunchedEffect(initialProfile.uid) {
+        val draft = preferences.getRegistrationDraft(initialProfile.uid)
+        if (draft.isNotEmpty()) {
+            step = (draft["step"]?.toIntOrNull() ?: 0).coerceIn(0, 5)
+            fullName = draft["fullName"] ?: fullName
+            profession = draft["profession"] ?: profession
+            skillsText = draft["skillsText"] ?: skillsText
+            years = draft["years"] ?: years
+            phone = draft["phone"] ?: phone
+            email = draft["email"] ?: email
+            city = draft["city"] ?: city
+            state = draft["state"] ?: state
+            country = draft["country"] ?: country
+            bio = draft["bio"] ?: bio
+            language = draft["language"] ?: language
+            avatar = draft["avatar"] ?: avatar
         }
-        if (exp !in 0L..80L) {
+        draftLoaded = true
+    }
+
+    LaunchedEffect(draftLoaded, step, fullName, profession, skillsText, years, phone, email, city, state, country, bio, language, avatar) {
+        if (draftLoaded) {
+            delay(350)
+            preferences.saveRegistrationDraft(initialProfile.uid, mapOf(
+                "step" to step.toString(), "fullName" to fullName, "profession" to profession,
+                "skillsText" to skillsText, "years" to years, "phone" to phone, "email" to email,
+                "city" to city, "state" to state, "country" to country, "bio" to bio,
+                "language" to language, "avatar" to avatar
+            ))
+        }
+    }
+
+    fun finishLocally() {
+        scope.launch {
+            preferences.markProfileSetupDone(initialProfile.uid)
+            preferences.clearRegistrationDraft(initialProfile.uid)
+            onCompleted()
+        }
+    }
+
+    fun save(allowLater: Boolean = false) {
+        val exp = years.toLongOrNull() ?: 0L
+        if (!allowLater && exp !in 0L..80L) {
             error = "Experience must be between 0 and 80 years."
             step = 1
             return
@@ -414,37 +455,10 @@ fun UserRegistrationScreen(
         error = null
         scope.launch {
             try {
-                // Bound the complete three-step Firestore save so a stalled network
-                // request cannot leave the registration screen loading forever.
-                val saveError = withTimeoutOrNull(45_000L) {
-                    val profileResult = userRepository.updateProfile(
-                        fullName = fullName,
-                        profession = profession,
-                        skills = InputValidator.parseCommaList(skillsText),
-                        experienceYears = exp,
-                        bio = bio,
-                        country = country,
-                        state = state,
-                        city = city,
-                        preferredLanguage = language,
-                        avatarData = avatar,
-                        markCompleted = false
-                    )
-                    if (profileResult.isFailure) {
-                        return@withTimeoutOrNull profileResult.exceptionOrNull()?.localizedMessage
-                            ?: "Could not save your public profile. Please retry."
-                    }
-
-                    val privateResult = userRepository.updatePrivateContactAndPrefs(
-                        email = email,
-                        phoneNumber = phone
-                    )
-                    if (privateResult.isFailure) {
-                        return@withTimeoutOrNull privateResult.exceptionOrNull()?.localizedMessage
-                            ?: "Could not save private contact details. Please retry."
-                    }
-
-                    val completeResult = userRepository.updateProfile(
+                // One public profile write only. Email/phone are private optional
+                // fields and must never hold up entry to the app.
+                val result = withTimeoutOrNull(if (allowLater) 4_000L else 12_000L) {
+                    userRepository.updateProfile(
                         fullName = fullName,
                         profession = profession,
                         skills = InputValidator.parseCommaList(skillsText),
@@ -457,25 +471,28 @@ fun UserRegistrationScreen(
                         avatarData = avatar,
                         markCompleted = true
                     )
-                    if (completeResult.isFailure) {
-                        completeResult.exceptionOrNull()?.localizedMessage
-                            ?: "Could not finish your profile. Please retry."
-                    } else {
-                        onCompleted()
-                        ""
+                }
+
+                // Private contact details are optional and saved independently.
+                if (email.isNotBlank() || phone.isNotBlank()) {
+                    launch {
+                        withTimeoutOrNull(5_000L) {
+                            userRepository.updatePrivateContactAndPrefs(email = email, phoneNumber = phone)
+                        }
                     }
                 }
 
-                error = when {
-                    saveError == null ->
-                        "Saving your profile timed out. Check your internet connection and tap Save & Enter again."
-                    saveError.isNotBlank() -> saveError
-                    else -> null
+                if (result?.isFailure == true && !allowLater) {
+                    error = result.exceptionOrNull()?.localizedMessage
+                        ?: "Profile could not be confirmed yet. Choose Maybe Later to enter the app."
+                } else {
+                    finishLocally()
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
-                error = e.localizedMessage ?: "Could not save your profile. Please try again."
+                if (allowLater) finishLocally()
+                else error = e.localizedMessage ?: "Could not save your profile. Choose Maybe Later to continue."
             } finally {
                 saving = false
             }
@@ -546,13 +563,16 @@ fun UserRegistrationScreen(
                 Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
             Spacer(Modifier.height(22.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (step > 0) {
                     Button(onClick = { error = null; step -= 1 }, enabled = !saving, modifier = Modifier.weight(1f)) { Text("Back") }
                 }
+                Button(onClick = { save(allowLater = true) }, enabled = !saving, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)) {
+                    Text("Maybe Later")
+                }
                 Button(onClick = { error = null; if (step < 5) step += 1 else save() }, enabled = !saving, modifier = Modifier.weight(1f)) {
                     if (saving) CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White)
-                    else Text(if (step == 5) "Save & Enter i Lie" else "Next")
+                    else Text(if (step == 5) "Save & Enter" else "Next")
                 }
             }
         }
