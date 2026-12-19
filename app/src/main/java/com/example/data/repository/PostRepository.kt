@@ -210,35 +210,53 @@ class PostRepository(
         val uid = try { requireUserId() } catch (e: Exception) { return Result.failure(e) }
         val postRef = db.collection("posts").document(post.id)
         val likeRef = postRef.collection("likes").document(uid)
+        val notificationRef = if (post.authorId != uid) db.collection("notifications").document() else null
         return try {
-            val liked = likeRef.get().await().exists()
-            val batch = db.batch()
-            if (liked) {
-                batch.delete(likeRef)
-                batch.update(postRef, mapOf("likesCount" to FieldValue.increment(-1), "updatedAt" to FieldValue.serverTimestamp()))
-            } else {
-                batch.set(likeRef, mapOf("userId" to uid, "createdAt" to FieldValue.serverTimestamp()))
-                batch.update(postRef, mapOf("likesCount" to FieldValue.increment(1), "updatedAt" to FieldValue.serverTimestamp()))
-                if (post.authorId != uid) {
-                    val notifRef = db.collection("notifications").document()
-                    batch.set(
-                        notifRef,
+            // Read the like edge and update the counter in one transaction. A read-then-batch
+            // sequence can race when a user taps Like repeatedly or the network retries.
+            val isNowLiked = db.runTransaction { transaction ->
+                val existingLike = transaction.get(likeRef).exists()
+                if (existingLike) {
+                    transaction.delete(likeRef)
+                    transaction.update(
+                        postRef,
                         mapOf(
-                            "recipientId" to post.authorId,
-                            "actorId" to uid,
-                            "actorName" to actorName.ifBlank { "Someone" }.take(80),
-                            "actorAvatar" to actorAvatar.take(450_000),
-                            "type" to "LIKE",
-                            "targetId" to post.id,
-                            "message" to "liked your post.",
-                            "unread" to true,
-                            "createdAt" to FieldValue.serverTimestamp()
+                            "likesCount" to FieldValue.increment(-1),
+                            "updatedAt" to FieldValue.serverTimestamp()
                         )
                     )
+                } else {
+                    transaction.set(
+                        likeRef,
+                        mapOf("userId" to uid, "createdAt" to FieldValue.serverTimestamp())
+                    )
+                    transaction.update(
+                        postRef,
+                        mapOf(
+                            "likesCount" to FieldValue.increment(1),
+                            "updatedAt" to FieldValue.serverTimestamp()
+                        )
+                    )
+                    notificationRef?.let { notifRef ->
+                        transaction.set(
+                            notifRef,
+                            mapOf(
+                                "recipientId" to post.authorId,
+                                "actorId" to uid,
+                                "actorName" to actorName.ifBlank { "Someone" }.take(80),
+                                "actorAvatar" to actorAvatar.take(450_000),
+                                "type" to "LIKE",
+                                "targetId" to post.id,
+                                "message" to "liked your post.",
+                                "unread" to true,
+                                "createdAt" to FieldValue.serverTimestamp()
+                            )
+                        )
+                    }
                 }
-            }
-            batch.commit().await()
-            Result.success(!liked)
+                !existingLike
+            }.await()
+            Result.success(isNowLiked)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

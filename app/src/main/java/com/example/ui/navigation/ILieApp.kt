@@ -1,10 +1,23 @@
 package com.example.ui.navigation
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AddAPhoto
+import androidx.compose.material.icons.rounded.WorkOutline
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -20,6 +33,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -91,7 +106,6 @@ fun ILieApp(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val darkMode by container.preferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
     val onboardingCompleted by container.preferences.onboardingCompleted.collectAsStateWithLifecycle(initialValue = true)
     val currentUser by container.authRepository.authStateFlow()
         .collectAsStateWithLifecycle(initialValue = container.authRepository.currentUser())
@@ -102,7 +116,7 @@ fun ILieApp(container: AppContainer) {
         container.authRepository.attemptAutoSignIn(context)
     }
 
-    ILieTheme(darkTheme = darkMode) {
+    ILieTheme(darkTheme = false) {
         when {
             !splashDone -> {
                 SplashScreen(onFinish = { splashDone = true })
@@ -220,8 +234,8 @@ private fun AuthenticatedAppShell(
 
     val currentBottomTab = when (currentRoute) {
         Routes.HOME -> MainNavTab.HOME
-        Routes.NETWORK -> MainNavTab.NETWORK
-        Routes.JOBS -> MainNavTab.JOBS
+        Routes.NETWORK, Routes.SEARCH -> MainNavTab.EXPLORE
+        Routes.MESSAGES -> MainNavTab.INBOX
         Routes.MY_PROFILE -> MainNavTab.PROFILE
         else -> null
     }
@@ -245,9 +259,9 @@ private fun AuthenticatedAppShell(
                     onSelectTab = { tab ->
                         when (tab) {
                             MainNavTab.HOME -> navigateTopTab(Routes.HOME)
-                            MainNavTab.NETWORK -> navigateTopTab(Routes.NETWORK)
+                            MainNavTab.EXPLORE -> navigateTopTab(Routes.NETWORK)
                             MainNavTab.CREATE -> showCreateChooser = true
-                            MainNavTab.JOBS -> navigateTopTab(Routes.JOBS)
+                            MainNavTab.INBOX -> navigateTopTab(Routes.messages())
                             MainNavTab.PROFILE -> navigateTopTab(Routes.MY_PROFILE)
                         }
                     }
@@ -298,7 +312,8 @@ private fun AuthenticatedAppShell(
                     },
                     onOpenBusiness = { bId -> navController.navigate(Routes.business(bId)) },
                     onCreateBusiness = { navController.navigate(Routes.business(null)) },
-                    onOpenGroups = { navController.navigate(Routes.GROUPS) }
+                    onOpenGroups = { navController.navigate(Routes.GROUPS) },
+                    onOpenJobs = { navigateTopTab(Routes.JOBS) }
                 )
             }
 
@@ -523,22 +538,52 @@ private fun AuthenticatedAppShell(
             onDismissRequest = { showCreateChooser = false },
             title = { androidx.compose.material3.Text("Create") },
             text = {
-                androidx.compose.foundation.layout.Column {
-                    TextButton(
-                        onClick = {
-                            showCreateChooser = false
-                            editingPost = null
-                            navController.navigate(Routes.CREATE_POST)
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { androidx.compose.material3.Text("Add Post") }
-                    TextButton(
-                        onClick = {
-                            showCreateChooser = false
-                            navController.navigate(Routes.portfolio(uid))
-                        },
-                        modifier = Modifier.fillMaxWidth()
-                    ) { androidx.compose.material3.Text("Add Work") }
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showCreateChooser = false
+                                editingPost = null
+                                navController.navigate(Routes.CREATE_POST)
+                            },
+                        shape = RoundedCornerShape(16.dp),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.AddAPhoto, contentDescription = null, modifier = Modifier.size(28.dp))
+                            Column {
+                                Text("Add Post", fontWeight = FontWeight.Bold)
+                                Text("Share a photo, video or update", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                showCreateChooser = false
+                                navController.navigate(Routes.portfolio(uid))
+                            },
+                        shape = RoundedCornerShape(16.dp),
+                        color = androidx.compose.material3.MaterialTheme.colorScheme.secondaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.WorkOutline, contentDescription = null, modifier = Modifier.size(28.dp))
+                            Column {
+                                Text("Add Work", fontWeight = FontWeight.Bold)
+                                Text("Showcase a project in your portfolio", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
                 }
             },
             confirmButton = {},

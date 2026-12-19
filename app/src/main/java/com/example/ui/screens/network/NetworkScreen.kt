@@ -62,7 +62,8 @@ import kotlinx.coroutines.launch
 enum class NetworkTab(val label: String) {
     PEOPLE("People"),
     COMPANIES("Companies"),
-    GROUPS("Groups")
+    GROUPS("Groups"),
+    JOBS("Jobs")
 }
 
 @Composable
@@ -75,7 +76,8 @@ fun NetworkScreen(
     onOpenUserProfile: (String) -> Unit,
     onOpenBusiness: (String) -> Unit,
     onCreateBusiness: () -> Unit,
-    onOpenGroups: () -> Unit
+    onOpenGroups: () -> Unit,
+    onOpenJobs: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -99,7 +101,7 @@ fun NetworkScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         ILieTopAppBar(
-            title = "Network",
+            title = "Explore",
             actions = {
                 IconButton(onClick = onCreateBusiness, modifier = Modifier.testTag("network_add_business")) {
                     Icon(Icons.Rounded.AddBusiness, contentDescription = "Create business page")
@@ -129,7 +131,7 @@ fun NetworkScreen(
                         modifier = Modifier
                             .weight(1f)
                             .height(48.dp)
-                            .clickable { selectedTab = tab }
+                            .clickable { if (tab == NetworkTab.JOBS) onOpenJobs() else selectedTab = tab }
                             .testTag("network_tab_${tab.name.lowercase()}")
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -329,6 +331,7 @@ fun NetworkScreen(
                     }
                 }
 
+                NetworkTab.JOBS -> Unit
                 NetworkTab.GROUPS -> {
                     item {
                         Row(

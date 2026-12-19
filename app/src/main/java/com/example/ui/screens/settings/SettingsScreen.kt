@@ -20,7 +20,6 @@ import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Language
@@ -80,7 +79,6 @@ fun SettingsScreen(
 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val darkMode by preferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
 
     var showAccountDialog by remember { mutableStateOf(false) }
     var showNotifDialog by remember { mutableStateOf(false) }
@@ -168,24 +166,6 @@ fun SettingsScreen(
                         subtitle = currentUser.preferredLanguage,
                         onClick = { showLanguageDialog = true }
                     )
-                    HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Rounded.DarkMode, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(14.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Dark Appearance", style = MaterialTheme.typography.bodyLarge)
-                            Text("Switch between light silver & midnight theme", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(
-                            checked = darkMode,
-                            onCheckedChange = { enabled -> scope.launch { preferences.setDarkMode(enabled) } }
-                        )
-                    }
                     HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     SettingsRow(
                         icon = Icons.Rounded.Block,

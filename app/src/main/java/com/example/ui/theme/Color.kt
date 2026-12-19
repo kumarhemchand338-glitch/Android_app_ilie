@@ -2,34 +2,34 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Electric Blue & Gradients (matching official i Lie logo & UI reference)
-val ElectricBlue = Color(0xFF007BFF)
-val ElectricBlueDark = Color(0xFF005CE6)
-val ElectricBlueLight = Color(0xFF00A3FF)
-val IceBlueContainer = Color(0xFFE6F2FF)
-val SoftBlueTint = Color(0xFFF0F7FF)
+// I Lie light-first brand palette: confident blue, fresh teal and warm accents.
+val ElectricBlue = Color(0xFF315EF7)
+val ElectricBlueDark = Color(0xFF2448D8)
+val ElectricBlueLight = Color(0xFF5B7CFA)
+val IceBlueContainer = Color(0xFFE9EEFF)
+val SoftBlueTint = Color(0xFFF3F6FF)
 
-// Soft Silver & Floating White Surfaces
-val SilverCanvas = Color(0xFFF2F5FA)
-val SilverSurfaceVariant = Color(0xFFE8EEF5)
+// Clean cloud surfaces and soft, accessible borders.
+val SilverCanvas = Color(0xFFF5F7FC)
+val SilverSurfaceVariant = Color(0xFFEDF1F7)
 val PureWhite = Color(0xFFFFFFFF)
-val SubtleBorder = Color(0xFFE2E8F0)
+val SubtleBorder = Color(0xFFE3E8F2)
 
-// Deep Navy & Cool Slate Typography
-val DeepNavy = Color(0xFF0F172A)
-val SlateBody = Color(0xFF334155)
-val SlateMuted = Color(0xFF64748B)
-val SlateLight = Color(0xFF94A3B8)
+// Deep navy typography with readable secondary text.
+val DeepNavy = Color(0xFF17243B)
+val SlateBody = Color(0xFF34445F)
+val SlateMuted = Color(0xFF68758C)
+val SlateLight = Color(0xFF98A3B5)
 
-// Semantic Accents
-val OnlineGreen = Color(0xFF10B981)
-val LikeRed = Color(0xFFEF4444)
-val RatingAmber = Color(0xFFF59E0B)
+// Semantic accents.
+val OnlineGreen = Color(0xFF15B8A6)
+val LikeRed = Color(0xFFE95D70)
+val RatingAmber = Color(0xFFFFB547)
 
-// Dark Mode Tokens (clean midnight navy preserving brand clarity)
-val MidnightBackground = Color(0xFF0B1120)
-val MidnightSurface = Color(0xFF111827)
-val MidnightSurfaceVariant = Color(0xFF1E293B)
-val MidnightBorder = Color(0xFF334155)
+// Retained for compatibility with existing components; I Lie ships light-first.
+val MidnightBackground = Color(0xFF101828)
+val MidnightSurface = Color(0xFF17243B)
+val MidnightSurfaceVariant = Color(0xFF25344D)
+val MidnightBorder = Color(0xFF3B4A63)
 val OffWhiteText = Color(0xFFF8FAFC)
-val CoolGrayText = Color(0xFF94A3B8)
+val CoolGrayText = Color(0xFFB8C2D2)

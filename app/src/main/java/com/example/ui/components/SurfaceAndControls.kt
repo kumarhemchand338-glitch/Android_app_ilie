@@ -31,10 +31,13 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.PeopleOutline
 import androidx.compose.material.icons.outlined.PersonOutline
 import androidx.compose.material.icons.outlined.WorkOutline
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChatBubble
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Person
@@ -273,9 +276,9 @@ fun ILieTopAppBar(
 
 enum class MainNavTab(val label: String) {
     HOME("Home"),
-    NETWORK("Network"),
-    CREATE("Post"),
-    JOBS("Jobs"),
+    EXPLORE("Explore"),
+    CREATE("Create"),
+    INBOX("Inbox"),
     PROFILE("Profile")
 }
 
@@ -322,12 +325,12 @@ fun FloatingBottomNavBar(
                     onClick = { onSelectTab(MainNavTab.HOME) }
                 )
                 BottomNavItem(
-                    label = "Network",
-                    selected = currentTab == MainNavTab.NETWORK,
-                    selectedIcon = Icons.Rounded.People,
-                    unselectedIcon = Icons.Outlined.PeopleOutline,
-                    testTag = "nav_network",
-                    onClick = { onSelectTab(MainNavTab.NETWORK) }
+                    label = "Explore",
+                    selected = currentTab == MainNavTab.EXPLORE,
+                    selectedIcon = Icons.Rounded.Search,
+                    unselectedIcon = Icons.Outlined.Search,
+                    testTag = "nav_explore",
+                    onClick = { onSelectTab(MainNavTab.EXPLORE) }
                 )
 
                 // Prominent central Create Post action
@@ -351,12 +354,12 @@ fun FloatingBottomNavBar(
                 }
 
                 BottomNavItem(
-                    label = "Jobs",
-                    selected = currentTab == MainNavTab.JOBS,
-                    selectedIcon = Icons.Rounded.Work,
-                    unselectedIcon = Icons.Outlined.WorkOutline,
-                    testTag = "nav_jobs",
-                    onClick = { onSelectTab(MainNavTab.JOBS) }
+                    label = "Inbox",
+                    selected = currentTab == MainNavTab.INBOX,
+                    selectedIcon = Icons.Rounded.ChatBubble,
+                    unselectedIcon = Icons.Outlined.ChatBubbleOutline,
+                    testTag = "nav_inbox",
+                    onClick = { onSelectTab(MainNavTab.INBOX) }
                 )
                 BottomNavItem(
                     label = "Profile",
@@ -386,7 +389,7 @@ private fun BottomNavItem(
             .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = 5.dp, vertical = 6.dp)
             .testTag(testTag),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center

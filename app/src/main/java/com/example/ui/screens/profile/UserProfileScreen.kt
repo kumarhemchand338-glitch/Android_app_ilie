@@ -45,7 +45,9 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WorkOutline
-import androidx.compose.material3.AlertDialog
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -666,77 +668,106 @@ private fun EditProfileDialog(
     var avatarData by remember { mutableStateOf(profile.avatarData) }
     var coverData by remember { mutableStateOf(profile.coverData) }
     var saving by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
 
     val avatarPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         uri?.let {
             scope.launch {
-                ImageCompressor.compressUriToDataUrl(context, it, maxDimension = 512).onSuccess { avatarData = it }
+                ImageCompressor.compressUriToDataUrl(context, it, maxDimension = 512)
+                    .onSuccess { avatarData = it }
+                    .onFailure { errorMessage = it.localizedMessage ?: "Could not process avatar" }
             }
         }
     }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? ->
         uri?.let {
             scope.launch {
-                ImageCompressor.compressUriToDataUrl(context, it, maxDimension = 800).onSuccess { coverData = it }
+                ImageCompressor.compressUriToDataUrl(context, it, maxDimension = 800)
+                    .onSuccess { coverData = it }
+                    .onFailure { errorMessage = it.localizedMessage ?: "Could not process cover" }
             }
         }
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Edit Profile") },
-        text = {
+    Dialog(
+        onDismissRequest = { if (!saving) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = MaterialTheme.colorScheme.background
+        ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                modifier = Modifier.fillMaxSize()
+                    .windowInsetsPadding(WindowInsets.statusBars)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = { avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                        Text("Change Avatar")
-                    }
-                    OutlinedButton(onClick = { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) {
-                        Text("Change Cover")
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(60.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Edit Profile", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss, enabled = !saving) { Text("Cancel") }
+                    Button(onClick = {
+                        if (saving) return@Button
+                        saving = true
+                        errorMessage = null
+                        scope.launch {
+                            val result = userRepository.updateProfile(
+                                fullName = fullName,
+                                profession = profession,
+                                skills = InputValidator.parseCommaList(skills),
+                                experienceYears = exp.toLongOrNull() ?: 0L,
+                                bio = bio,
+                                country = country,
+                                state = state,
+                                city = city,
+                                preferredLanguage = profile.preferredLanguage,
+                                avatarData = avatarData,
+                                coverData = coverData
+                            )
+                            saving = false
+                            result.onSuccess { onSaved() }
+                                .onFailure { errorMessage = it.localizedMessage ?: "Could not save profile" }
+                        }
+                    }, enabled = !saving) {
+                        if (saving) {
+                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Saving")
+                        } else Text("Save")
                     }
                 }
-                OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("Full Name") }, singleLine = true)
-                OutlinedTextField(value = profession, onValueChange = { profession = it }, label = { Text("Profession") }, singleLine = true)
-                OutlinedTextField(value = skills, onValueChange = { skills = it }, label = { Text("Skills (comma-separated)") })
-                OutlinedTextField(value = exp, onValueChange = { exp = it.filter { c -> c.isDigit() } }, label = { Text("Years Experience") }, singleLine = true)
-                OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City") }, singleLine = true)
-                OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text("State") }, singleLine = true)
-                OutlinedTextField(value = country, onValueChange = { country = it }, label = { Text("Country") }, singleLine = true)
-                OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Biography") }, minLines = 2)
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = { avatarPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        ) { Text("Change Avatar") }
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+                            onClick = { coverPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+                        ) { Text("Change Cover") }
+                    }
+                    OutlinedTextField(value = fullName, onValueChange = { fullName = it }, label = { Text("Full Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = profession, onValueChange = { profession = it }, label = { Text("Profession") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = skills, onValueChange = { skills = it }, label = { Text("Skills (comma-separated)") }, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = exp, onValueChange = { exp = it.filter { ch -> ch.isDigit() } }, label = { Text("Years Experience") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = city, onValueChange = { city = it }, label = { Text("City") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = state, onValueChange = { state = it }, label = { Text("State") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = country, onValueChange = { country = it }, label = { Text("Country") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = bio, onValueChange = { bio = it }, label = { Text("Biography") }, minLines = 3, modifier = Modifier.fillMaxWidth())
+                    errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                enabled = !saving,
-                onClick = {
-                    saving = true
-                    scope.launch {
-                        userRepository.updateProfile(
-                            fullName = fullName,
-                            profession = profession,
-                            skills = InputValidator.parseCommaList(skills),
-                            experienceYears = exp.toLongOrNull() ?: 0L,
-                            bio = bio,
-                            country = country,
-                            state = state,
-                            city = city,
-                            preferredLanguage = profile.preferredLanguage,
-                            avatarData = avatarData,
-                            coverData = coverData
-                        )
-                        saving = false
-                        onSaved()
-                    }
-                }
-            ) { Text("Save") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
-    )
+    }
 }
 
 @Composable
@@ -756,25 +787,25 @@ private fun AddCareerEntryDialog(
         else -> "Certificate / License Name"
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add Entry") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(label) }, singleLine = true)
-                OutlinedTextField(value = org, onValueChange = { org = it }, label = { Text("Organization / Issuer") }, singleLine = true)
-                OutlinedTextField(value = period, onValueChange = { period = it }, label = { Text("Dates / Year") }, singleLine = true)
-                OutlinedTextField(value = details, onValueChange = { details = it }, label = { Text("Details (optional)") })
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        Surface(modifier = Modifier.fillMaxSize(), shape = RoundedCornerShape(0.dp), color = MaterialTheme.colorScheme.background) {
+            Column(
+                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)
+                    .navigationBarsPadding().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                    Text("Add Entry", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                }
+                Column(modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = org, onValueChange = { org = it }, label = { Text("Organization / Issuer") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = period, onValueChange = { period = it }, label = { Text("Dates / Year") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = details, onValueChange = { details = it }, label = { Text("Details (optional)") }, modifier = Modifier.fillMaxWidth())
+                }
+                Button(enabled = title.isNotBlank(), onClick = { onSave(title, org, period, details) }, modifier = Modifier.fillMaxWidth()) { Text("Add") }
             }
-        },
-        confirmButton = {
-            Button(
-                enabled = title.isNotBlank(),
-                onClick = { onSave(title, org, period, details) }
-            ) { Text("Add") }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
-    )
+    }
 }
