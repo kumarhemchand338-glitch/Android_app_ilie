@@ -324,7 +324,6 @@ fun HomeFeedScreen(
                                     )
                                     LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         items(professionals.take(6), key = { "sug_${it.uid}" }) { pro ->
-                                            val isFol = pro.uid in followingIds
                                             FloatingCard(
                                                 onClick = { onOpenUserProfile(pro.uid) },
                                                 modifier = Modifier.width(165.dp),
@@ -353,16 +352,6 @@ fun HomeFeedScreen(
                                                         maxLines = 1,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
-                                                    Spacer(Modifier.height(10.dp))
-                                                    OutlinedButton(
-                                                        onClick = { viewModel.toggleFollow(pro.uid, currentUser) },
-                                                        shape = RoundedCornerShape(10.dp),
-                                                        modifier = Modifier
-                                                            .fillMaxWidth()
-                                                            .height(48.dp)
-                                                    ) {
-                                                        Text(if (isFol) "Following" else "Follow")
-                                                    }
                                                 }
                                             }
                                         }
