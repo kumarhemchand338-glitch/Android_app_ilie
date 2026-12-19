@@ -165,47 +165,6 @@ fun HomeFeedScreen(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(vertical = 4.dp)
                 ) {
-                    item {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier = Modifier
-                                .width(68.dp)
-                                .clickable(onClick = onOpenCreatePost)
-                                .testTag("story_add_post")
-                        ) {
-                            Box(modifier = Modifier.size(56.dp)) {
-                                UserAvatar(
-                                    name = currentUser.fullName,
-                                    avatarData = currentUser.avatarData,
-                                    size = 56.dp
-                                )
-                                Surface(
-                                    shape = CircleShape,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .size(20.dp)
-                                ) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(
-                                            Icons.Rounded.Add,
-                                            contentDescription = "Add update",
-                                            tint = Color.White,
-                                            modifier = Modifier.size(14.dp)
-                                        )
-                                    }
-                                }
-                            }
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "Add Work",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
                     items(professionals.take(12), key = { it.uid }) { pro ->
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -228,42 +187,6 @@ fun HomeFeedScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                    }
-                }
-            }
-
-            // Create Post Shortcut Card
-            item {
-                FloatingCard(
-                    onClick = onOpenCreatePost,
-                    contentPadding = PaddingValues(12.dp),
-                    modifier = Modifier.testTag("feed_create_shortcut")
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        UserAvatar(
-                            name = currentUser.fullName,
-                            avatarData = currentUser.avatarData,
-                            size = 40.dp
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Surface(
-                            shape = RoundedCornerShape(22.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                text = "Share your work, skills, or update...",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Icon(
-                            imageVector = Icons.Rounded.PhotoLibrary,
-                            contentDescription = "Attach photo",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
                     }
                 }
             }
