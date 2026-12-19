@@ -131,6 +131,10 @@ fun BusinessProfileScreen(
             val ownerPosts by postRepository.observeUserPosts(activeBiz.ownerId)
                 .collectAsStateWithLifecycle(initialValue = emptyList())
             val ownerJobs = jobs.filter { it.createdBy == activeBiz.ownerId }
+            var likedPostIds by remember(activeBiz.ownerId, currentUser.uid) { mutableStateOf(emptySet<String>()) }
+            LaunchedEffect(ownerPosts, currentUser.uid) {
+                likedPostIds = ownerPosts.filter { postRepository.isPostLikedByMe(it.id) }.map { it.id }.toSet()
+            }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -177,7 +181,7 @@ fun BusinessProfileScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(activeBiz.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                                     Text("${activeBiz.industry} • ${activeBiz.location}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("${formatCount(activeBiz.followersCount)} Members", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text("${formatCount(ownerPosts.size.toLong())} Posts • ${formatCount(activeBiz.followersCount)} Members", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
 
@@ -267,11 +271,18 @@ fun BusinessProfileScreen(
                                     post = post,
                                     isOwnPost = post.authorId == currentUser.uid,
                                     isFollowingAuthor = isFollowing,
-                                    isLiked = false,
+                                    isLiked = post.id in likedPostIds,
                                     isSaved = false,
                                     onAuthorClick = {},
                                     onFollowClick = {},
-                                    onLikeClick = { scope.launch { postRepository.toggleLike(post, currentUser.fullName, currentUser.avatarData) } },
+                                    onLikeClick = {
+                                        val wasLiked = post.id in likedPostIds
+                                        likedPostIds = if (wasLiked) likedPostIds - post.id else likedPostIds + post.id
+                                        scope.launch {
+                                            postRepository.toggleLike(post, currentUser.fullName, currentUser.avatarData)
+                                                .onFailure { likedPostIds = if (wasLiked) likedPostIds + post.id else likedPostIds - post.id }
+                                        }
+                                    },
                                     onCommentClick = {},
                                     onShareClick = {},
                                     onSaveClick = { scope.launch { postRepository.toggleSavePost(post.id) } }
