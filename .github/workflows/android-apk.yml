@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - 'ilie/**'
 
 permissions:
   contents: read
