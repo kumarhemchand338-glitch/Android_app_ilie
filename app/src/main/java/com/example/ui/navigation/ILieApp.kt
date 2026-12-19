@@ -3,10 +3,12 @@ package com.example.ui.navigation
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -130,10 +132,9 @@ fun ILieApp(container: AppContainer) {
             }
         }
     }
-}
 
-@Composable
-private fun AuthenticatedAppShell(
+    if (showCreateChooser) {
+        AlertDialo(
     firebaseUser: FirebaseUser,
     container: AppContainer
 ) {
@@ -195,6 +196,7 @@ private fun AuthenticatedAppShell(
     val snackbarHostState = remember { SnackbarHostState() }
     val blockedUserIds = remember(privateInfo) { (privateInfo?.blockedUserIds ?: emptyList()).toSet() }
     var editingPost by remember { mutableStateOf<Post?>(null) }
+    var showCreateChooser by remember { mutableStateOf(false) }
 
     val homeFeedViewModel: HomeFeedViewModel = viewModel(
         key = uid,
@@ -242,10 +244,7 @@ private fun AuthenticatedAppShell(
                         when (tab) {
                             MainNavTab.HOME -> navigateTopTab(Routes.HOME)
                             MainNavTab.NETWORK -> navigateTopTab(Routes.NETWORK)
-                            MainNavTab.CREATE -> {
-                                editingPost = null
-                                navController.navigate(Routes.CREATE_POST)
-                            }
+                            MainNavTab.CREATE -> showCreateChooser = true
                             MainNavTab.JOBS -> navigateTopTab(Routes.JOBS)
                             MainNavTab.PROFILE -> navigateTopTab(Routes.MY_PROFILE)
                         }
