@@ -102,7 +102,7 @@ fun ILieApp(container: AppContainer) {
         container.authRepository.attemptAutoSignIn(context)
     }
 
-    ILieTheme(darkTheme = darkMode) {
+    ILieTheme(darkTheme = false) {
         when {
             !splashDone -> {
                 SplashScreen(onFinish = { splashDone = true })
