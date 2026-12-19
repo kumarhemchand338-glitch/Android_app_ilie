@@ -186,7 +186,6 @@ private fun AuthenticatedAppShell(
                 // Advance the local shell immediately after the repository confirms all
                 // registration writes, instead of leaving the user on the final step.
                 fallbackProfile = currentProfile.copy(profileCompleted = true)
-                scope.launch { container.preferences.markProfileSetupDone(uid) }
             }
         )
         return
