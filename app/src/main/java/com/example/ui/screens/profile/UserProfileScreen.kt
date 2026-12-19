@@ -59,6 +59,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -129,10 +130,6 @@ fun UserProfileScreen(
         .collectAsStateWithLifecycle(initialValue = if (isMe) currentUser else null)
     val profile = observedProfile ?: if (isMe) currentUser else UserProfile(uid = targetUserId, fullName = "Professional")
 
-    val followingIds by userRepository.observeFollowingIds(currentUser.uid)
-        .collectAsStateWithLifecycle(initialValue = emptySet())
-    val isFollowing = targetUserId in followingIds
-
     val portfolio by userRepository.observePortfolio(targetUserId)
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val userPosts by postRepository.observeUserPosts(targetUserId)
@@ -147,6 +144,11 @@ fun UserProfileScreen(
         .collectAsStateWithLifecycle(initialValue = emptyList())
     val reviews by userRepository.observeReviews(targetUserId)
         .collectAsStateWithLifecycle(initialValue = emptyList())
+
+    var likedPostIds by remember(currentUser.uid) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(userPosts, currentUser.uid) {
+        likedPostIds = userPosts.filter { postRepository.isPostLikedByMe(it.id) }.map { it.id }.toSet()
+    }
 
     var selectedTab by remember { mutableStateOf(ProfileTab.PORTFOLIO) }
     var showEditDialog by remember { mutableStateOf(false) }
@@ -335,14 +337,13 @@ fun UserProfileScreen(
 
                         Spacer(Modifier.height(14.dp))
 
-                        // Followers / Following / Posts counters
+                        // Keep the profile summary focused on posts and community size.
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceEvenly
                         ) {
-                            ProfileStat(formatCount(profile.followersCount), "Followers")
-                            ProfileStat(formatCount(profile.followingCount), "Following")
                             ProfileStat(formatCount(profile.postsCount), "Posts")
+                            ProfileStat(formatCount(profile.followersCount), "Members")
                         }
 
                         Spacer(Modifier.height(14.dp))
@@ -365,33 +366,20 @@ fun UserProfileScreen(
                                 }
                             }
                         } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
-                                    onClick = {
-                                        scope.launch {
-                                            userRepository.toggleFollow(targetUserId, currentUser.fullName, currentUser.avatarData)
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f).height(48.dp)
-                                ) {
-                                    Text(if (isFollowing) "Following" else "Follow")
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        scope.launch {
-                                            chatRepository.getOrCreateConversation(currentUser, profile, isFollowing)
-                                                .onSuccess { chatId -> onOpenChat(chatId) }
-                                                .onFailure { snackbarHostState.showSnackbar(it.localizedMessage ?: "Error") }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f).height(48.dp)
-                                ) {
-                                    Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Message")
-                                }
+                            OutlinedButton(
+                                onClick = {
+                                    scope.launch {
+                                        chatRepository.getOrCreateConversation(currentUser, profile, false)
+                                            .onSuccess { chatId -> onOpenChat(chatId) }
+                                            .onFailure { snackbarHostState.showSnackbar(it.localizedMessage ?: "Error") }
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                            ) {
+                                Icon(Icons.Rounded.ChatBubbleOutline, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Message")
                             }
                         }
                         Spacer(Modifier.height(6.dp))
@@ -500,12 +488,22 @@ fun UserProfileScreen(
                             PostCard(
                                 post = post,
                                 isOwnPost = isMe,
-                                isFollowingAuthor = isFollowing,
-                                isLiked = false,
+                                isFollowingAuthor = false,
+                                isLiked = post.id in likedPostIds,
                                 isSaved = post.id in savedPostIds,
                                 onAuthorClick = {},
                                 onFollowClick = {},
-                                onLikeClick = { scope.launch { postRepository.toggleLike(post, currentUser.fullName, currentUser.avatarData) } },
+                                onLikeClick = {
+                                    val wasLiked = post.id in likedPostIds
+                                    likedPostIds = if (wasLiked) likedPostIds - post.id else likedPostIds + post.id
+                                    scope.launch {
+                                        postRepository.toggleLike(post, currentUser.fullName, currentUser.avatarData)
+                                            .onFailure {
+                                                likedPostIds = if (wasLiked) likedPostIds + post.id else likedPostIds - post.id
+                                                snackbarHostState.showSnackbar(it.localizedMessage ?: "Unable to update like")
+                                            }
+                                    }
+                                },
                                 onCommentClick = {},
                                 onShareClick = {},
                                 onSaveClick = { scope.launch { postRepository.toggleSavePost(post.id) } },
