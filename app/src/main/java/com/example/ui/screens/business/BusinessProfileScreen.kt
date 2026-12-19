@@ -100,13 +100,6 @@ fun BusinessProfileScreen(
 
     var showCreateDialog by remember(businessId) { mutableStateOf(businessId == null && activeBiz == null) }
     var selectedTab by remember { mutableStateOf("Services") }
-    var isFollowing by remember { mutableStateOf(false) }
-
-    LaunchedEffect(activeBiz?.id) {
-        if (activeBiz != null) {
-            isFollowing = opportunityRepository.isFollowingBusiness(activeBiz.id)
-        }
-    }
 
     Column(
         modifier = Modifier
@@ -184,7 +177,7 @@ fun BusinessProfileScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(activeBiz.name, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                                     Text("${activeBiz.industry} • ${activeBiz.location}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    Text("${formatCount(activeBiz.followersCount)} Followers", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text("${formatCount(activeBiz.followersCount)} Members", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
                                 }
                             }
 
@@ -194,33 +187,19 @@ fun BusinessProfileScreen(
                             }
 
                             Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Button(
-                                    onClick = {
-                                        scope.launch {
-                                            opportunityRepository.toggleFollowBusiness(activeBiz.id)
-                                                .onSuccess { isFollowing = it }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f).height(48.dp)
-                                ) {
-                                    Text(if (isFollowing) "Following" else "Follow")
-                                }
-                                OutlinedButton(
-                                    enabled = activeBiz.ownerId != currentUser.uid,
-                                    onClick = {
-                                        scope.launch {
-                                            val ownerStub = UserProfile(uid = activeBiz.ownerId, fullName = activeBiz.name, profession = activeBiz.industry, avatarData = activeBiz.logoData)
-                                            chatRepository.getOrCreateConversation(currentUser, ownerStub, true)
-                                                .onSuccess { onOpenChat(it) }
-                                        }
-                                    },
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier.weight(1f).height(48.dp)
-                                ) {
-                                    Text("Inquiry")
-                                }
+                            OutlinedButton(
+                                enabled = activeBiz.ownerId != currentUser.uid,
+                                onClick = {
+                                    scope.launch {
+                                        val ownerStub = UserProfile(uid = activeBiz.ownerId, fullName = activeBiz.name, profession = activeBiz.industry, avatarData = activeBiz.logoData)
+                                        chatRepository.getOrCreateConversation(currentUser, ownerStub, false)
+                                            .onSuccess { onOpenChat(it) }
+                                    }
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth().height(48.dp)
+                            ) {
+                                Text("Contact Business")
                             }
                         }
                     }
