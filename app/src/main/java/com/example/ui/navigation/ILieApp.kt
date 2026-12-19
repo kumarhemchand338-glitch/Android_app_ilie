@@ -132,9 +132,10 @@ fun ILieApp(container: AppContainer) {
             }
         }
     }
+}
 
-    if (showCreateChooser) {
-        AlertDialo(
+@Composable
+private fun AuthenticatedAppShell(
     firebaseUser: FirebaseUser,
     container: AppContainer
 ) {
@@ -514,5 +515,33 @@ fun ILieApp(container: AppContainer) {
                 )
             }
         }
+    }
+
+    if (showCreateChooser) {
+        AlertDialog(
+            onDismissRequest = { showCreateChooser = false },
+            title = { androidx.compose.material3.Text("Create") },
+            text = {
+                androidx.compose.foundation.layout.Column {
+                    TextButton(
+                        onClick = {
+                            showCreateChooser = false
+                            editingPost = null
+                            navController.navigate(Routes.CREATE_POST)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { androidx.compose.material3.Text("Add Post") }
+                    TextButton(
+                        onClick = {
+                            showCreateChooser = false
+                            navController.navigate(Routes.portfolio(uid))
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { androidx.compose.material3.Text("Add Work") }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {}
+        )
     }
 }
