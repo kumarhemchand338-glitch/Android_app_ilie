@@ -91,7 +91,6 @@ fun ILieApp(container: AppContainer) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    val darkMode by container.preferences.darkMode.collectAsStateWithLifecycle(initialValue = false)
     val onboardingCompleted by container.preferences.onboardingCompleted.collectAsStateWithLifecycle(initialValue = true)
     val currentUser by container.authRepository.authStateFlow()
         .collectAsStateWithLifecycle(initialValue = container.authRepository.currentUser())
