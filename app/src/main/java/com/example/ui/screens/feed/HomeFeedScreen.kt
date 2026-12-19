@@ -134,9 +134,6 @@ fun HomeFeedScreen(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                IconButton(onClick = onOpenSearch, modifier = Modifier.testTag("home_search_button")) {
-                    Icon(Icons.Rounded.Search, contentDescription = "Search i Lie")
-                }
                 IconButton(onClick = onOpenNotifications, modifier = Modifier.testTag("home_notifications_button")) {
                     BadgedBox(
                         badge = {
@@ -159,6 +156,31 @@ fun HomeFeedScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 110.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            item {
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                        .clickable(onClick = onOpenSearch)
+                        .testTag("home_search_bar"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.75f)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            "Search people, work, jobs...",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+
             // Stories / Active Professionals Strip
             item {
                 LazyRow(
