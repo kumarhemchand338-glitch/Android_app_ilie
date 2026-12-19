@@ -475,10 +475,8 @@ fun UserRegistrationScreen(
 
                 // Private contact details are optional and saved independently.
                 if (email.isNotBlank() || phone.isNotBlank()) {
-                    launch {
-                        withTimeoutOrNull(5_000L) {
-                            userRepository.updatePrivateContactAndPrefs(email = email, phoneNumber = phone)
-                        }
+                    withTimeoutOrNull(3_000L) {
+                        userRepository.updatePrivateContactAndPrefs(email = email, phoneNumber = phone)
                     }
                 }
 
