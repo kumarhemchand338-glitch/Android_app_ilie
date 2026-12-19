@@ -133,7 +133,11 @@ fun BusinessProfileScreen(
             val ownerJobs = jobs.filter { it.createdBy == activeBiz.ownerId }
             var likedPostIds by remember(activeBiz.ownerId, currentUser.uid) { mutableStateOf(emptySet<String>()) }
             LaunchedEffect(ownerPosts, currentUser.uid) {
-                likedPostIds = ownerPosts.filter { postRepository.isPostLikedByMe(it.id) }.map { it.id }.toSet()
+                val liked = mutableSetOf<String>()
+                for (post in ownerPosts) {
+                    if (postRepository.isPostLikedByMe(post.id)) liked.add(post.id)
+                }
+                likedPostIds = liked
             }
 
             LazyColumn(
