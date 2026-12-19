@@ -101,7 +101,7 @@ fun NetworkScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         ILieTopAppBar(
-            title = "Network",
+            title = "Explore",
             actions = {
                 IconButton(onClick = onCreateBusiness, modifier = Modifier.testTag("network_add_business")) {
                     Icon(Icons.Rounded.AddBusiness, contentDescription = "Create business page")
