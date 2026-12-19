@@ -219,8 +219,8 @@ private fun AuthenticatedAppShell(
 
     val currentBottomTab = when (currentRoute) {
         Routes.HOME -> MainNavTab.HOME
-        Routes.NETWORK -> MainNavTab.NETWORK
-        Routes.JOBS -> MainNavTab.JOBS
+        Routes.NETWORK, Routes.SEARCH -> MainNavTab.EXPLORE
+        Routes.MESSAGES -> MainNavTab.INBOX
         Routes.MY_PROFILE -> MainNavTab.PROFILE
         else -> null
     }
@@ -244,9 +244,9 @@ private fun AuthenticatedAppShell(
                     onSelectTab = { tab ->
                         when (tab) {
                             MainNavTab.HOME -> navigateTopTab(Routes.HOME)
-                            MainNavTab.NETWORK -> navigateTopTab(Routes.NETWORK)
+                            MainNavTab.EXPLORE -> navigateTopTab(Routes.NETWORK)
                             MainNavTab.CREATE -> showCreateChooser = true
-                            MainNavTab.JOBS -> navigateTopTab(Routes.JOBS)
+                            MainNavTab.INBOX -> navigateTopTab(Routes.messages())
                             MainNavTab.PROFILE -> navigateTopTab(Routes.MY_PROFILE)
                         }
                     }
@@ -297,7 +297,8 @@ private fun AuthenticatedAppShell(
                     },
                     onOpenBusiness = { bId -> navController.navigate(Routes.business(bId)) },
                     onCreateBusiness = { navController.navigate(Routes.business(null)) },
-                    onOpenGroups = { navController.navigate(Routes.GROUPS) }
+                    onOpenGroups = { navController.navigate(Routes.GROUPS) },
+                    onOpenJobs = { navigateTopTab(Routes.JOBS) }
                 )
             }
 
