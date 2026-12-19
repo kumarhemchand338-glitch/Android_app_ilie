@@ -147,7 +147,11 @@ fun UserProfileScreen(
 
     var likedPostIds by remember(currentUser.uid) { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(userPosts, currentUser.uid) {
-        likedPostIds = userPosts.filter { postRepository.isPostLikedByMe(it.id) }.map { it.id }.toSet()
+        val liked = mutableSetOf<String>()
+        for (post in userPosts) {
+            if (postRepository.isPostLikedByMe(post.id)) liked.add(post.id)
+        }
+        likedPostIds = liked
     }
 
     var selectedTab by remember { mutableStateOf(ProfileTab.PORTFOLIO) }
