@@ -56,6 +56,7 @@ fun PostCard(
     isOwnPost: Boolean,
     isFollowingAuthor: Boolean,
     isLiked: Boolean,
+    showFollowAction: Boolean = false,
     isSaved: Boolean,
     onAuthorClick: () -> Unit,
     onFollowClick: () -> Unit,
@@ -116,7 +117,7 @@ fun PostCard(
                 }
             }
 
-            if (!isOwnPost) {
+            if (!isOwnPost && showFollowAction) {
                 Surface(
                     modifier = Modifier
                         .minimumInteractiveComponentSize()
