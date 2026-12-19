@@ -457,7 +457,7 @@ fun UserRegistrationScreen(
             try {
                 // One public profile write only. Email/phone are private optional
                 // fields and must never hold up entry to the app.
-                val result = withTimeoutOrNull(if (allowLater) 4_000L else 12_000L) {
+                val result = withTimeoutOrNull(if (allowLater) 4_000L else 30_000L) {
                     userRepository.updateProfile(
                         fullName = fullName,
                         profession = profession,
@@ -480,9 +480,11 @@ fun UserRegistrationScreen(
                     }
                 }
 
-                if (result?.isFailure == true && !allowLater) {
+                if (!allowLater && result == null) {
+                    error = "Saving your profile timed out. Please retry when the connection is available."
+                } else if (!allowLater && result?.isFailure == true) {
                     error = result.exceptionOrNull()?.localizedMessage
-                        ?: "Profile could not be confirmed yet. Choose Maybe Later to enter the app."
+                        ?: "Profile could not be saved. Please retry."
                 } else {
                     finishLocally()
                 }
