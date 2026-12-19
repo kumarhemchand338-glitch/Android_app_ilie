@@ -27,7 +27,6 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.PersonOutline
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -223,7 +222,7 @@ fun SettingsScreen(
     if (showAccountDialog) {
         var email by remember { mutableStateOf(privateInfo?.email ?: "") }
         var phone by remember { mutableStateOf(privateInfo?.phoneNumber ?: "") }
-        AlertDialog(
+        FullScreenAlertDialog(
             onDismissRequest = { showAccountDialog = false },
             title = { Text("Account Details") },
             text = {
@@ -251,7 +250,7 @@ fun SettingsScreen(
         var messages by remember { mutableStateOf(privateInfo?.notifyMessages ?: true) }
         var jobs by remember { mutableStateOf(privateInfo?.notifyJobs ?: true) }
         var follows by remember { mutableStateOf(privateInfo?.notifyFollows ?: true) }
-        AlertDialog(
+        FullScreenAlertDialog(
             onDismissRequest = { showNotifDialog = false },
             title = { Text("Notification Preferences") },
             text = {
@@ -283,7 +282,7 @@ fun SettingsScreen(
 
     if (showLanguageDialog) {
         val languages = listOf("English", "Hindi", "Spanish", "French", "Arabic")
-        AlertDialog(
+        FullScreenAlertDialog(
             onDismissRequest = { showLanguageDialog = false },
             title = { Text("Select Language") },
             text = {
@@ -319,7 +318,7 @@ fun SettingsScreen(
 
     if (showBlockedDialog) {
         val blocked = privateInfo?.blockedUserIds ?: emptyList()
-        AlertDialog(
+        FullScreenAlertDialog(
             onDismissRequest = { showBlockedDialog = false },
             title = { Text("Blocked Users") },
             text = {
@@ -347,7 +346,7 @@ fun SettingsScreen(
     }
 
     if (infoDialogTitle != null) {
-        AlertDialog(
+        FullScreenAlertDialog(
             onDismissRequest = { infoDialogTitle = null },
             title = { Text(infoDialogTitle!!) },
             text = {
@@ -364,7 +363,7 @@ fun SettingsScreen(
     }
 
     if (showDeleteConfirm) {
-        AlertDialog(
+        FullScreenAlertDialog(
             onDismissRequest = { showDeleteConfirm = false },
             title = { Text("Delete Account?") },
             text = { Text("This permanently deletes your profile, private settings, and authentication session. This cannot be undone.") },
@@ -422,5 +421,52 @@ private fun NotifToggle(label: String, checked: Boolean, onChange: (Boolean) -> 
     ) {
         Text(label, style = MaterialTheme.typography.bodyMedium)
         Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+
+@Composable
+private fun FullScreenAlertDialog(
+    onDismissRequest: () -> Unit,
+    title: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    dismissButton: @Composable () -> Unit
+) {
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismissRequest,
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false
+        )
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            shape = RoundedCornerShape(0.dp),
+            color = MaterialTheme.colorScheme.background
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize()
+                    .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                    .navigationBarsPadding()
+                    .padding(20.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    androidx.compose.foundation.layout.Box(Modifier.weight(1f)) { title() }
+                    dismissButton()
+                }
+                androidx.compose.foundation.layout.Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) { text() }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.End
+                ) { confirmButton() }
+            }
+        }
     }
 }
