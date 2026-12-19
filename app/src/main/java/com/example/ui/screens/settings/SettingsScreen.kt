@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -436,7 +437,7 @@ private fun FullScreenAlertDialog(
     title: @Composable () -> Unit,
     text: @Composable () -> Unit,
     confirmButton: @Composable () -> Unit,
-    dismissButton: @Composable () -> Unit
+    dismissButton: @Composable () -> Unit = {}
 ) {
     androidx.compose.ui.window.Dialog(
         onDismissRequest = onDismissRequest,
@@ -452,7 +453,7 @@ private fun FullScreenAlertDialog(
         ) {
             Column(
                 modifier = Modifier.fillMaxSize()
-                    .windowInsetsPadding(androidx.compose.foundation.layout.WindowInsets.statusBars)
+                    .statusBarsPadding()
                     .navigationBarsPadding()
                     .padding(20.dp)
             ) {
