@@ -424,18 +424,11 @@ fun UserProfileScreen(
             when (selectedTab) {
                 ProfileTab.PORTFOLIO -> {
                     item {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Work Showcase (${portfolio.size})", style = MaterialTheme.typography.titleMedium)
-                            TextButton(onClick = { onOpenPortfolio(targetUserId) }) {
-                                Text(if (isMe) "+ Manage Work" else "View All")
-                            }
-                        }
+                        Text(
+                            "Work Showcase (${portfolio.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
                     }
                     if (portfolio.isEmpty()) {
                         item {
@@ -444,8 +437,6 @@ fun UserProfileScreen(
                                     icon = Icons.Rounded.WorkOutline,
                                     title = "No portfolio items yet",
                                     subtitle = if (isMe) "Add photos or project details to show clients your craftsmanship." else "This user hasn't added portfolio projects yet.",
-                                    actionLabel = if (isMe) "+ Add Work" else null,
-                                    onAction = if (isMe) { { onOpenPortfolio(targetUserId) } } else null
                                 )
                             }
                         }
