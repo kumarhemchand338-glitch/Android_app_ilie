@@ -138,6 +138,7 @@ private fun AuthenticatedAppShell(
     container: AppContainer
 ) {
     val uid = firebaseUser.uid
+    val locallySetupDone by container.preferences.profileSetupDone(uid).collectAsStateWithLifecycle(initialValue = false)
     var profileReady by remember(uid) { mutableStateOf(false) }
     var fallbackProfile by remember(uid) { mutableStateOf<UserProfile?>(null) }
 
@@ -174,16 +175,18 @@ private fun AuthenticatedAppShell(
         fullName = firebaseUser.displayName ?: "i Lie Professional"
     )
 
-    if (!currentProfile.profileCompleted) {
+    if (!currentProfile.profileCompleted && !locallySetupDone) {
         UserRegistrationScreen(
             initialProfile = currentProfile,
             userEmail = firebaseUser.email ?: privateInfo?.email ?: "",
             userRepository = container.userRepository,
+            preferences = container.preferences,
             onCompleted = {
                 // The profile listener may have failed while the device was offline.
                 // Advance the local shell immediately after the repository confirms all
                 // registration writes, instead of leaving the user on the final step.
                 fallbackProfile = currentProfile.copy(profileCompleted = true)
+                scope.launch { container.preferences.markProfileSetupDone(uid) }
             }
         )
         return
