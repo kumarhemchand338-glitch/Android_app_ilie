@@ -274,7 +274,7 @@ fun BusinessProfileScreen(
                                 PostCard(
                                     post = post,
                                     isOwnPost = post.authorId == currentUser.uid,
-                                    isFollowingAuthor = isFollowing,
+                                    isFollowingAuthor = false,
                                     isLiked = post.id in likedPostIds,
                                     isSaved = false,
                                     onAuthorClick = {},
